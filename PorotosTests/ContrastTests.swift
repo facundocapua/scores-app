@@ -193,6 +193,33 @@ struct ContrastTokenTests {
         return pairs
     }
 
+    /// The roster: seated chips and the badge on top of them, over the system backgrounds.
+    private static func roster(_ style: UIUserInterfaceStyle) -> [Pair] {
+        let name = style == .dark ? "dark" : "light"
+        let brand = RGB(Color.brand, style: style)
+        var pairs: [Pair] = []
+        for (backgroundName, background) in [
+            ("secondarySystemGroupedBackground", UIColor.secondarySystemGroupedBackground),
+            ("systemBackground", UIColor.systemBackground),
+        ] {
+            let resolved = RGB(Color(background), style: style)
+            // A seated chip: the brand tint at 14% over the background, under the primary label.
+            let chip = brand.over(resolved, opacity: 0.14)
+            pairs.append(Pair(name: "Roster seated chip label on \(backgroundName) (\(name))", foreground: RGB(Color.primary, style: style), background: chip, minimum: small))
+            pairs.append(Pair(name: "Roster seated chip border on \(backgroundName) (\(name))", foreground: brand, background: resolved, minimum: large))
+            pairs.append(Pair(name: "Roster New chip label on \(backgroundName) (\(name))", foreground: brand, background: resolved, minimum: small))
+        }
+        pairs.append(Pair(
+            name: "Roster turn badge (onBrand on brandFill) (\(name))",
+            foreground: RGB(Color.onBrand, style: style),
+            background: RGB(Color.brandFill, style: style),
+            minimum: small
+        ))
+        return pairs
+    }
+
+    static let rosterLight = roster(.light)
+    static let rosterDark = roster(.dark)
     static let shellLight = shell(.light)
     static let shellDark = shell(.dark)
 
@@ -205,6 +232,14 @@ struct ContrastTokenTests {
     }
 
     @Test(arguments: burako) func burakoPairsPass(pair: Pair) {
+        #expect(pair.ratio >= pair.minimum, "\(pair.name): \(pair.ratio)")
+    }
+
+    @Test(arguments: rosterLight) func rosterLightPairsPass(pair: Pair) {
+        #expect(pair.ratio >= pair.minimum, "\(pair.name): \(pair.ratio)")
+    }
+
+    @Test(arguments: rosterDark) func rosterDarkPairsPass(pair: Pair) {
         #expect(pair.ratio >= pair.minimum, "\(pair.name): \(pair.ratio)")
     }
 

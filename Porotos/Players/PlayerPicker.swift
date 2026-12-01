@@ -11,6 +11,19 @@ struct PlayerPickerOptions {
     /// nothing is typed or the name is taken (then the existing Player is offered instead,
     /// unless they are already in the Match).
     var nameToAdd: String?
+    /// Why the list is empty, when it is and there is nothing to add (#38). `nil` otherwise.
+    var emptyState: EmptyState?
+
+    enum EmptyState: Equatable {
+        /// No saved Players at all: the first time.
+        case noPlayers
+        /// Every saved Player is already in the Match (and nothing is typed).
+        case everyoneSeated
+        /// The typed name belongs to a Player who is already in the Match.
+        case alreadySeated(String)
+        /// Nothing saved matches what is typed.
+        case noMatches
+    }
 
     /// - Parameter players: every Player, most recently played first.
     init(players: [Player], query: String, excluded: Set<PersistentIdentifier>) {
@@ -20,6 +33,12 @@ struct PlayerPickerOptions {
 
         self.players = found
         self.nameToAdd = nil
+        self.emptyState = nil
+        defer {
+            if self.players.isEmpty && self.nameToAdd == nil {
+                self.emptyState = Self.reason(everyone: players, cleanedQuery: cleaned, excluded: excluded)
+            }
+        }
         guard !cleaned.isEmpty else { return }
         if let exact = players.first(where: { PlayerName.isSame($0.name, cleaned) }) {
             if !excluded.contains(exact.persistentModelID) {
@@ -28,6 +47,16 @@ struct PlayerPickerOptions {
         } else {
             self.nameToAdd = cleaned
         }
+    }
+
+    private static func reason(everyone: [Player], cleanedQuery: String, excluded: Set<PersistentIdentifier>) -> EmptyState {
+        if everyone.isEmpty { return .noPlayers }
+        if cleanedQuery.isEmpty { return .everyoneSeated }
+        if let exact = everyone.first(where: { PlayerName.isSame($0.name, cleanedQuery) }),
+           excluded.contains(exact.persistentModelID) {
+            return .alreadySeated(exact.name)
+        }
+        return .noMatches
     }
 }
 
@@ -72,6 +101,11 @@ struct PlayerPicker: View {
                     }
                 }
             }
+            .overlay {
+                if let state = options.emptyState {
+                    emptyView(state)
+                }
+            }
             .searchable(
                 text: $query,
                 placement: .navigationBarDrawer(displayMode: .always),
@@ -97,6 +131,32 @@ struct PlayerPicker: View {
                     Button("Cancelar") { dismiss() }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func emptyView(_ state: PlayerPickerOptions.EmptyState) -> some View {
+        switch state {
+        case .noPlayers:
+            ContentUnavailableView(
+                "Todavía no hay jugadores",
+                systemImage: "person.badge.plus",
+                description: Text("Escribí un nombre para agregar al primero.")
+            )
+        case .everyoneSeated:
+            ContentUnavailableView(
+                "Ya están todos en la mesa",
+                systemImage: "person.3.fill",
+                description: Text("Escribí un nombre para agregar a alguien nuevo.")
+            )
+        case .alreadySeated(let name):
+            ContentUnavailableView(
+                "\(name) ya está en la mesa",
+                systemImage: "person.fill.checkmark",
+                description: Text("Escribí otro nombre para agregar a alguien nuevo.")
+            )
+        case .noMatches:
+            ContentUnavailableView.search(text: query)
         }
     }
 
