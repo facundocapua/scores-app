@@ -201,10 +201,12 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
 - Opening the app always lands on Home. If iOS kept it in memory, it returns to where it was.
 - **With no Matches In progress:** the "Porotos" wordmark and the three Game cards ("Nueva partida", New match). There is no onboarding.
 - **With Matches In progress:**
-  - At the top, one row per Match (Game, Participants, score and "Seguir", Continue), the last one scored first.
+  - At the top, one row per Match, the last one scored first: a thumbnail with the Game's world and art, the summary and "Seguir" (Continue).
+  - The summary shows all the scores with 1 or 2 Participants. With more, it leads with the leader ("Lidera Ana · 120") and then lists everybody's score, wrapping to more lines (up to 6 Players with 20-character names, at any Dynamic Type size, with no truncation).
+  - In Generala, the row says whose Turn it is ("Tira Fer").
   - Up to 3 are shown. "Ver todas" (See all) opens the full list.
   - In the rows and in "Ver todas", **swipe to delete**, with confirmation. It is the same as Discard.
-  - Below, the Game cards.
+  - Below, the Game cards: three full-width cards, each with its Game's art (matchsticks, dice, tiles) on the right, and the three titles in the same color and at the same optical height.
 - An icon opens **"Acerca de Porotos"** (About Porotos), with the privacy policy, the contact (email) and the version. There are no preferences.
 
 ### 5.2 New Match screen
@@ -244,6 +246,7 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
   - **Truco:** always possible.
   - **Generala:** 2 Players.
   - **Burako:** 2 Players in individual, or all 4 spots filled in Pairs.
+- A "Reglas" (Rules) button in the trailing toolbar opens the rules sheet ([§5.7](#57-rules-sheet)), without a Variant highlighted.
 
 ### 5.3 Match screen
 
@@ -251,7 +254,7 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
 - **Navigation:**
   - **"Inicio"** (Home) at the top left leaves without confirmation, and the Match stays In progress.
   - **At the top right:** Undo and a "⋯" menu.
-  - **The "⋯" menu** has the details (Variant and Participants), the editing of the Variant and of Team names (see [§6.4](#64-mid-match-changes)) and, in Generala and Burako, "Terminar partida" (End match).
+  - **The "⋯" menu** has the details (Variant and Participants), "Reglas" (Rules, see [§5.7](#57-rules-sheet)), the editing of the Variant and of Team names (see [§6.4](#64-mid-match-changes)) and, in Generala and Burako, "Terminar partida" (End match).
   - **Truco:** "Terminar partida" is isolated at the bottom.
 - **Truco:** tapping a Team's column or its +1 button adds a point. The − is on the side.
 - **Generala:** tapping a cell opens a native sheet with the category's possible values, the served option (if it applies) and "Tachar" (Scratch). An already scored cell opens the same sheet, to change the value, Scratch it or clear it.
@@ -295,6 +298,15 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
 - There is no Player profile and there are no counters.
 - **Empty:** "Acá va a estar la barra" (The crew will be here), with the button "Agregar jugador" (Add player).
 
+### 5.7 Rules sheet
+
+- One native sheet for all Games, titled "Reglas de <Game>", with "Listo" (Done) to close. Opened from the Match "⋯" menu ("Reglas") and from the New Match screen.
+- A segmented control with two tabs, each one or two screens of sections with headings:
+  - **"Cómo se juega"** (How it is played): the Argentine rules in table vocabulary (servida, tachar, malas y buenas, envido, flor, muerto, canasta limpia/sucia). Generala includes the points table (armada and servida).
+  - **"Cómo se anota"** (How it is scored): what Porotos does and does not do, taken from [§4](#4-rules-per-game) (a scorekeeper, not a referee). For example: Truco calls are added by hand, Burako tiles are not counted one by one and going out is not validated, the Generala Turn is a guide.
+- When opened from a Match, a highlighted note at the top states that Match's Variant ("En esta partida, la Generala servida gana", "A 3000, el muerto suma y resta", "En esta partida se juega a 30…").
+- The text is static content per Game (`RulesContent`). System fonts with Dynamic Type; headings are VoiceOver headers and each table row is read as one element ("Escalera: Armada 20, Servida 25").
+
 ## 6. Edge cases
 
 ### 6.1 Correcting
@@ -325,7 +337,8 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
   - a Target score equal to or lower than some Burako total;
   - turning on "Generala servida gana" if a Served Generala has already happened.
 - **Team names:** edited from "⋯", with the rules of [§3.3](#33-player-and-team).
-- **Participants:** fixed once the Match has started, including the Generala Turn order.
+- **Participants:** the Participants themselves are fixed once the Match has started.
+- **Player order:** in Generala and individual Burako (not Truco or Burako in pairs), "Cambiar el orden" in "⋯" opens a sheet with the Players to drag (always-visible handles) and "Sortear". It is only available while the Match is In progress. Whole columns move with their Entries and totals. The Generala Turn does not jump: whoever was rolling keeps rolling, and the Turn follows the new order from there. The sheet says so ("Los puntos se mueven con cada jugador. Sigue tirando Fer."). Undo reverts the reorder, and the History shows the final order (see [ADR 0002](adr/0002-reordering-is-a-change-in-the-log.md)).
 - **Players:** can be renamed or deleted at any time (see [§3.3](#33-player-and-team) and [§5.6](#56-players)).
 
 ### 6.5 Closing the app

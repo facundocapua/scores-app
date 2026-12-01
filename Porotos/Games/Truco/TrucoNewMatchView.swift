@@ -12,6 +12,7 @@ struct TrucoNewMatchView: View {
     @State private var names: [String]
     @State private var lineup: Lineup<Player>
     @State private var target: Int
+    @State private var showingRules = false
     @State private var showsPlayers: Bool
 
     /// Most Truco formats go up to 3 against 3.
@@ -70,7 +71,11 @@ struct TrucoNewMatchView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar", action: onCancel)
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Reglas", systemImage: "book") { showingRules = true }
+                }
             }
+            .sheet(isPresented: $showingRules) { RulesSheet(kind: .truco, variant: nil) }
             .safeAreaInset(edge: .bottom) {
                 Button(action: start) {
                     Text("Empezar")

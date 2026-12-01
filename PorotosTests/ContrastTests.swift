@@ -136,6 +136,10 @@ struct ContrastTokenTests {
         pairs.append(pair("Generala end on feltDark (cell sheet)", W.end, W.feltDark, small))
         pairs.append(pair("Generala Turn badge (feltDark on brass)", W.feltDark, W.brass, small))
         pairs.append(pair("Generala Rematch label (feltDark on brass)", W.feltDark, W.brass, small))
+        pairs.append(pair("Generala die pip on ivory (Home art)", W.diePip, W.dieIvory, small))
+        for (name, felt) in felts {
+            pairs.append(pair("Generala ivory die on \(name) (Home art)", W.dieIvory, felt, large))
+        }
         return pairs
     }()
 
@@ -245,5 +249,47 @@ struct ContrastTokenTests {
 
     @Test(arguments: shellDark) func shellDarkPairsPass(pair: Pair) {
         #expect(pair.ratio >= pair.minimum, "\(pair.name): \(pair.ratio)")
+    }
+}
+
+/// The three Game titles share one cap height (`GameTitle`), so they sit at the same optical height.
+struct GameTitleTests {
+    @Test func displayFontsAreInstalled() {
+        for kind in GameKind.allCases {
+            #expect(UIFont(name: kind.displayFont.rawValue, size: 20) != nil, "\(kind)")
+        }
+    }
+
+    @Test func titlesHaveTheSameCapHeight() {
+        for kind in GameKind.allCases {
+            let metrics = kind.displayFont.capMetrics(capHeight: 22)
+            let font = UIFont(name: kind.displayFont.rawValue, size: metrics.size)!
+            #expect(abs(font.capHeight - 22) < 0.01, "\(kind)")
+        }
+    }
+}
+
+/// The In progress summary leads with the leader and the Turn when there are many Players.
+struct InProgressSummaryTests {
+    @Test @MainActor func sixLongNamesLeadWithTheLeaderAndTheTurn() throws {
+        let container = try Store.container(inMemory: true)
+        let people = (1...6).map { Player(name: String(repeating: "\($0)", count: PlayerName.maxLength)) }
+        people.forEach { container.mainContext.insert($0) }
+        let match = try Match.create(Generala.self, variant: .standard, participants: people.map { .player($0) }, in: container.mainContext)
+        try match.modify(Generala.self) { Generala.place(.points(30), in: .fullHouse, of: 0, log: &$0) }
+        let summary = InProgressSummary(match: match)
+        #expect(summary.headline == "Lidera \(people[0].name) · 30")
+        #expect(summary.turn == "Tira \(people[1].name)")
+        #expect(summary.scores?.contains(people[5].name) == true)
+    }
+
+    @Test @MainActor func twoParticipantsShowBothScoresAndNoTurnForTruco() throws {
+        let container = try Store.container(inMemory: true)
+        let match = try Match.create(Truco.self, variant: .to30, participants: Truco.initialParticipants, in: container.mainContext)
+        try match.modify(Truco.self) { $0.add(.init(team: 0, points: 4)) }
+        let summary = InProgressSummary(match: match)
+        #expect(summary.headline == "Nosotros 4 · Ellos 0")
+        #expect(summary.turn == nil)
+        #expect(summary.scores == nil)
     }
 }

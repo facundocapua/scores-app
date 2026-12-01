@@ -12,6 +12,7 @@ struct GeneralaNewMatchView: View {
     @Environment(\.modelContext) private var context
     @State private var lineup: Lineup<Player>
     @State private var servedGeneralaWins: Bool
+    @State private var showingRules = false
 
     init(setup: MatchSetup<Generala.Variant>, onStart: @escaping (Match) -> Void, onCancel: @escaping () -> Void) {
         self.onStart = onStart
@@ -40,7 +41,11 @@ struct GeneralaNewMatchView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar", action: onCancel)
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Reglas", systemImage: "book") { showingRules = true }
+                }
             }
+            .sheet(isPresented: $showingRules) { RulesSheet(kind: .generala, variant: nil) }
             .safeAreaInset(edge: .bottom) {
                 Button(action: start) {
                     Text("Empezar")
