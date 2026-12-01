@@ -15,6 +15,7 @@ struct BurakoMatchView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var calculator: BurakoCalculatorMode?
     @State private var showingDetails = false
+    @State private var reordering = false
     @State private var endingOptions = false
     @State private var confirmingDiscard = false
     @State private var restoredDraft = false
@@ -72,6 +73,14 @@ struct BurakoMatchView: View {
         }
         .sheet(isPresented: $showingDetails) {
             BurakoDetailsSheet(match: match)
+        }
+        .sheet(isPresented: $reordering) {
+            ReorderPlayersSheet(
+                names: names,
+                rollingName: nil,
+                background: BurakoWorld.ground2,
+                tint: BurakoWorld.action
+            ) { try? match.reorder(Burako.self, order: $0) }
         }
         .confirmationDialog("Terminar partida", isPresented: $endingOptions, titleVisibility: .visible) {
             Button("Terminar con este resultado") { try? match.endEarly() }
@@ -191,6 +200,9 @@ struct BurakoMatchView: View {
             if !isFinished {
                 Menu {
                     Button("Detalles", systemImage: "info.circle") { showingDetails = true }
+                    if match.canReorder, !(match.orderedParticipants.first?.isTeam ?? false) {
+                        Button("Cambiar el orden", systemImage: "arrow.up.arrow.down") { reordering = true }
+                    }
                     Button("Terminar partida", systemImage: "flag.checkered", role: .destructive) {
                         endingOptions = true
                     }

@@ -6,14 +6,21 @@ import Foundation
 /// edited or removed Entry gets its previous value back. The history is stored with the Match,
 /// so Undo keeps working after the app is reopened. It exists only for Undo: scores are
 /// computed from `entries` (ADR 0001).
+///
+/// A reorder of the Participants (ADR 0002) is a change too: it relabels the Entries to the new
+/// positions and can pin the Turn, so Undo puts back both the old positions and the old Turn.
 struct EntryLog<Entry: Codable & Equatable & Sendable>: Codable, Equatable, Sendable {
     private(set) var entries: [Entry] = []
+    /// Where the Turn was pinned by the last reorder, if any (see `TurnAnchor`).
+    private(set) var anchor: TurnAnchor?
     private var changes: [Change] = []
 
     private enum Change: Codable, Equatable, Sendable {
         case added
         case edited(index: Int, previous: Entry)
         case removed(index: Int, previous: Entry)
+        /// `order[newPosition] == oldPosition`; the Entries and anchor from before are kept.
+        case reordered(order: [Int], previousEntries: [Entry], previousAnchor: TurnAnchor?)
     }
 
     init() {}
@@ -41,6 +48,24 @@ struct EntryLog<Entry: Codable & Equatable & Sendable>: Codable, Equatable, Send
         changes.append(.removed(index: index, previous: previous))
     }
 
+    /// The order of the last change if it was a reorder (`order[newPosition] == oldPosition`),
+    /// so the Match can put its Participants back when that change is undone.
+    var lastReorder: [Int]? {
+        if case let .reordered(order, _, _)? = changes.last { order } else { nil }
+    }
+
+    /// Moves the Participants: `order[newPosition]` is the position each one had before.
+    /// `relabel` rewrites an Entry's Participant from the old position to the new one, given the
+    /// map `newPosition[oldPosition]`. `rolling` is the new position of whoever has the Turn;
+    /// it is pinned at the current end of the log so the Turn doesn't jump.
+    mutating func reorder(_ order: [Int], rolling: Int?, relabel: (Entry, _ newPosition: [Int]) -> Entry) {
+        var newPosition = Array(repeating: 0, count: order.count)
+        for (new, old) in order.enumerated() { newPosition[old] = new }
+        changes.append(.reordered(order: order, previousEntries: entries, previousAnchor: anchor))
+        entries = entries.map { relabel($0, newPosition) }
+        anchor = rolling.map { TurnAnchor(entryCount: entries.count, participant: $0) }
+    }
+
     /// Reverts the last change. Returns `false` if there was nothing to undo.
     @discardableResult
     mutating func undo() -> Bool {
@@ -52,7 +77,17 @@ struct EntryLog<Entry: Codable & Equatable & Sendable>: Codable, Equatable, Send
             entries[index] = previous
         case let .removed(index, previous):
             entries.insert(previous, at: index)
+        case let .reordered(_, previousEntries, previousAnchor):
+            entries = previousEntries
+            anchor = previousAnchor
         }
         return true
     }
+}
+
+/// Pins whose Turn it is after the first `entryCount` Entries, so a reorder doesn't make the
+/// Turn jump. The replay of the Turn resumes from there following the new order.
+struct TurnAnchor: Codable, Equatable, Sendable {
+    var entryCount: Int
+    var participant: Int
 }

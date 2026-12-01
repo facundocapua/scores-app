@@ -159,7 +159,7 @@ enum Generala: GameRules {
     /// order, when the one rolling scores. Scoring in another Player's column doesn't move it:
     /// the Turn is a guide, not a lock. Computed from the Entries, so Undo and corrections
     /// keep it consistent.
-    static func turn(participantCount: Int, entries: [Entry]) -> Int? {
+    static func turn(participantCount: Int, entries: [Entry], anchor: TurnAnchor? = nil) -> Int? {
         guard participantCount > 0 else { return nil }
         var filled = Array(repeating: Set<Category>(), count: participantCount)
 
@@ -170,14 +170,28 @@ enum Generala: GameRules {
         }
 
         var current = firstFree(from: 0)
-        for entry in entries where filled.indices.contains(entry.participant) {
-            filled[entry.participant].insert(entry.category)
-            guard let rolling = current else { break }
-            if entry.participant == rolling {
-                current = firstFree(from: rolling + 1)
+        // A reorder pins the Turn at the Entry count where it happened. If Entries were removed
+        // since, the pin applies at the end.
+        func applyAnchor(after count: Int) {
+            guard let anchor, min(anchor.entryCount, entries.count) == count else { return }
+            current = firstFree(from: anchor.participant)
+        }
+        applyAnchor(after: 0)
+        for (offset, entry) in entries.enumerated() {
+            if filled.indices.contains(entry.participant) {
+                filled[entry.participant].insert(entry.category)
+                if let rolling = current, entry.participant == rolling {
+                    current = firstFree(from: rolling + 1)
+                }
             }
+            applyAnchor(after: offset + 1)
         }
         return current
+    }
+
+    /// Whose Turn it is, following the log's reorders.
+    static func turn(participantCount: Int, log: EntryLog<Entry>) -> Int? {
+        turn(participantCount: participantCount, entries: log.entries, anchor: log.anchor)
     }
 
     // MARK: - Correcting (the Double Generala rule)
@@ -232,5 +246,17 @@ enum Generala: GameRules {
             log.remove(at: index)
         }
         return nil
+    }
+}
+
+extension Generala: ReorderableGame {
+    static func reorder(_ order: [Int], participantCount: Int, log: inout EntryLog<Entry>) {
+        let holder = turn(participantCount: participantCount, log: log)
+        let newHolder = holder.flatMap { order.firstIndex(of: $0) }
+        log.reorder(order, rolling: newHolder) { entry, newPosition in
+            var entry = entry
+            entry.participant = newPosition[entry.participant]
+            return entry
+        }
     }
 }
