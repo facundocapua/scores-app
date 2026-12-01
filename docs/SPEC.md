@@ -316,7 +316,8 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
   - a Target score equal to or lower than some Burako total;
   - turning on "Generala servida gana" if a Served Generala has already happened.
 - **Team names:** edited from "⋯", with the rules of [§3.3](#33-player-and-team).
-- **Participants:** fixed once the Match has started, including the Generala Turn order.
+- **Participants:** the Participants themselves are fixed once the Match has started.
+- **Player order:** in Generala and individual Burako (not Truco or Burako in pairs), "Cambiar el orden" in "⋯" opens a sheet with the Players to drag (always-visible handles) and "Sortear". It is only available while the Match is In progress. Whole columns move with their Entries and totals. The Generala Turn does not jump: whoever was rolling keeps rolling, and the Turn follows the new order from there. The sheet says so ("Los puntos se mueven con cada jugador. Sigue tirando Fer."). Undo reverts the reorder, and the History shows the final order (see [ADR 0002](adr/0002-reordering-is-a-change-in-the-log.md)).
 - **Players:** can be renamed or deleted at any time (see [§3.3](#33-player-and-team) and [§5.6](#56-players)).
 
 ### 6.5 Closing the app

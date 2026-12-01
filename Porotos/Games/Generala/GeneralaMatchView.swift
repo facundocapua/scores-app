@@ -14,6 +14,7 @@ struct GeneralaMatchView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var editing: GeneralaCell?
     @State private var showingDetails = false
+    @State private var reordering = false
     @State private var endingOptions = false
     @State private var confirmingDiscard = false
     @State private var cellTick = 0
@@ -23,6 +24,10 @@ struct GeneralaMatchView: View {
     private var entries: [Generala.Entry] { (try? match.log(Generala.self).entries) ?? [] }
     private var names: [String] { match.orderedParticipants.map(\.name) }
     private var isFinished: Bool { match.status == .finished }
+    private var turn: Int? {
+        guard let log = try? match.log(Generala.self) else { return nil }
+        return Generala.turn(participantCount: names.count, log: log)
+    }
 
     var body: some View {
         let outcome = (try? match.outcome(Generala.self)) ?? .inProgress(Array(repeating: 0, count: names.count))
@@ -44,7 +49,7 @@ struct GeneralaMatchView: View {
                         names: names,
                         entries: entries,
                         variant: variant,
-                        turn: Generala.turn(participantCount: names.count, entries: entries),
+                        turn: turn,
                         onSelect: { editing = GeneralaCell(participant: $0, category: $1) }
                     )
                     .transition(.opacity)
@@ -75,6 +80,14 @@ struct GeneralaMatchView: View {
         }
         .sheet(isPresented: $showingDetails) {
             GeneralaDetailsSheet(match: match)
+        }
+        .sheet(isPresented: $reordering) {
+            ReorderPlayersSheet(
+                names: names,
+                rollingName: turn.flatMap { names.indices.contains($0) ? names[$0] : nil },
+                background: GeneralaWorld.feltDark,
+                tint: GeneralaWorld.brass
+            ) { try? match.reorder(Generala.self, order: $0) }
         }
     }
 
@@ -108,6 +121,7 @@ struct GeneralaMatchView: View {
             if !isFinished {
                 Menu {
                     Button("Detalles", systemImage: "info.circle") { showingDetails = true }
+                    Button("Cambiar el orden", systemImage: "arrow.up.arrow.down") { reordering = true }
                     Button("Terminar partida", systemImage: "flag.checkered") { endingOptions = true }
                 } label: {
                     Label("Más", systemImage: "ellipsis.circle")
