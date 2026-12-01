@@ -68,3 +68,9 @@ Decided in [Accessibility and use at the table](https://github.com/facundocapua/
 - **One hand:** frequent actions go in the bottom two thirds. Undo stays in the navigation bar. No hidden gestures (no shake to undo).
 - **Haptics:** a light tap for each point or cell scored, a success one on finishing and a warning one on undoing. They respect the system setting, with no switch of their own.
 - **Reduce Motion:** animations (the matchstick, the tiles, the end inversion) become short fades.
+
+## Player roster (New Match)
+
+- **Chips:** capsule, at least 44 pt high, with a round avatar (the Player's initial in white over a color derived from the name, from a fixed palette of brand bean and world colors; all pass 4.5:1) and the name. A seated chip gets the brand tint, a 2 pt brand border and a badge with the Turn number (a check in Teams), so the state never relies on color alone.
+- **"+ Nuevo":** a dashed brand capsule that turns into a text field in place.
+- **Rows ("En la mesa"):** drag handle, Turn number, avatar, name and a remove button. Avatars stop growing at 40 pt so names keep their room at the largest text sizes; chips wrap.

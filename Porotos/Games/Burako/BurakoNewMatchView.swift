@@ -1,19 +1,8 @@
 import SwiftData
 import SwiftUI
-import UniformTypeIdentifiers
 
-/// A seat being dragged on the New Match screen: its position in the list of Players (in
-/// individual) or among the four spots (in Pairs).
-private struct SeatDrag: Codable, Transferable {
-    var index: Int
-
-    static var transferRepresentation: some TransferRepresentation {
-        CodableRepresentation(contentType: .json)
-    }
-}
-
-/// The New Match screen for Burako (SPEC §5.2): "Individual" or "Parejas", the Players (swapped
-/// by dragging in Pairs, ordered by dragging in individual), the automatic Team names, the
+/// The New Match screen for Burako (SPEC §5.2): "Individual" or "Parejas", the Players (seated
+/// from the inline roster, ordered or drawn in individual, swapped by dragging in Pairs), the automatic Team names, the
 /// Target score and the Muerto, with "Empezar" fixed at the bottom. It preloads the setup it is
 /// given (the remembered one, or a Rematch's).
 struct BurakoNewMatchView: View {
@@ -23,57 +12,41 @@ struct BurakoNewMatchView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isPairs: Bool
-    /// The Players in individual, in order.
-    @State private var individual: [Player]
-    /// The four spots in Pairs: 1 and 2 against 3 and 4.
-    @State private var spots: [Player?]
+    /// The Players: a list in individual, or two pairs (1 and 2 against 3 and 4).
+    @State private var lineup: Lineup<Player>
     /// A Team name edited by hand. `nil` means the automatic one.
     @State private var customNames: [String?]
     /// A preset Target score, or `Self.otherTarget`.
     @State private var targetChoice: Int
     @State private var otherTarget: String
     @State private var muerto: Burako.Muerto
-    @State private var picking: Picking?
     @FocusState private var otherFocused: Bool
 
     private static let otherTarget = 0
-
-    private enum Picking: Identifiable {
-        case individual
-        case spot(Int)
-
-        var id: Int {
-            switch self {
-            case .individual: -1
-            case .spot(let index): index
-            }
-        }
-    }
+    private static let pairSize = 2
 
     init(setup: MatchSetup<Burako.Variant>, onStart: @escaping (Match) -> Void, onCancel: @escaping () -> Void) {
         self.onStart = onStart
         self.onCancel = onCancel
 
         let pairs = Burako.isPairs(setup.participants)
-        var spots: [Player?] = Array(repeating: nil, count: 4)
         var custom: [String?] = [nil, nil]
-        var individual: [Player] = []
+        let lineup: Lineup<Player>
         if pairs {
+            let blocks = (0..<2).map { pair in
+                setup.participants.indices.contains(pair) ? setup.participants[pair].players.compactMap { $0 } : []
+            }
+            lineup = Lineup(blocks: blocks, capacity: Self.pairSize)
             for pair in 0..<2 where setup.participants.indices.contains(pair) {
-                let draft = setup.participants[pair]
-                for seat in 0..<2 where draft.players.indices.contains(seat) {
-                    spots[pair * 2 + seat] = draft.players[seat]
-                }
-                let automatic = Burako.defaultTeamName(at: pair, players: spots[pair * 2...pair * 2 + 1].compactMap { $0?.name })
-                if let name = draft.teamName, !name.isEmpty, name != automatic { custom[pair] = name }
+                let automatic = Burako.defaultTeamName(at: pair, players: lineup.blocks[pair].map(\.name))
+                if let name = setup.participants[pair].teamName, !name.isEmpty, name != automatic { custom[pair] = name }
             }
         } else {
-            individual = Array(setup.participants.flatMap(\.players).compactMap { $0 }.prefix(Burako.maxPlayers))
+            lineup = .list(setup.participants.flatMap(\.players).compactMap { $0 }, capacity: Burako.maxPlayers)
         }
         _isPairs = State(initialValue: pairs)
-        _spots = State(initialValue: spots)
+        _lineup = State(initialValue: lineup)
         _customNames = State(initialValue: custom)
-        _individual = State(initialValue: individual)
 
         let target = setup.variant.target
         _targetChoice = State(initialValue: Burako.Variant.presets.contains(target) ? target : Self.otherTarget)
@@ -83,13 +56,8 @@ struct BurakoNewMatchView: View {
 
     // MARK: - Derived
 
-    private var chosen: Set<PersistentIdentifier> {
-        let players = isPairs ? spots.compactMap { $0 } : individual
-        return Set(players.map(\.persistentModelID))
-    }
-
     private func automaticName(_ pair: Int) -> String {
-        let names = spots[pair * 2...pair * 2 + 1].compactMap { $0?.name }
+        let names = lineup.blocks.indices.contains(pair) ? lineup.blocks[pair].map(\.name) : []
         return Burako.defaultTeamName(at: pair, players: names)
     }
 
@@ -99,9 +67,9 @@ struct BurakoNewMatchView: View {
 
     private var drafts: [ParticipantDraft] {
         if isPairs {
-            return (0..<2).map { .team(teamName($0), players: [spots[$0 * 2], spots[$0 * 2 + 1]]) }
+            return (0..<2).map { .team(teamName($0), players: lineup.blocks[$0]) }
         }
-        return individual.map { .player($0) }
+        return lineup.all.map { .player($0) }
     }
 
     private var target: Int? {
@@ -123,13 +91,7 @@ struct BurakoNewMatchView: View {
                     modePicker
                 }
 
-                if isPairs {
-                    ForEach(0..<2, id: \.self) { pair in
-                        pairSection(pair)
-                    }
-                } else {
-                    individualSection
-                }
+                roster
 
                 variantSection
             }
@@ -159,14 +121,6 @@ struct BurakoNewMatchView: View {
                 .background(.bar)
                 .disabled(!canStart)
             }
-            .sheet(item: $picking) { picking in
-                PlayerPicker(excluded: chosen) { player in
-                    switch picking {
-                    case .individual: individual.append(player)
-                    case .spot(let index): setSpot(index, to: player)
-                    }
-                }
-            }
         }
     }
 
@@ -186,86 +140,35 @@ struct BurakoNewMatchView: View {
     /// and 4 (SPEC §5.2).
     private func setPairs(_ pairs: Bool) {
         guard pairs != isPairs else { return }
-        if pairs {
-            let players = Array(individual.prefix(4))
-            spots = (0..<4).map { players.indices.contains($0) ? players[$0] : nil }
-            customNames = [nil, nil]
-        } else {
-            individual = spots.compactMap { $0 }
-        }
+        lineup = pairs ? lineup.asPairs(capacity: Self.pairSize) : lineup.asList(capacity: Burako.maxPlayers)
+        customNames = [nil, nil]
         isPairs = pairs
     }
 
-    // MARK: - Individual
+    // MARK: - Players
 
-    private var individualSection: some View {
-        Section("Jugadores") {
-            ForEach(Array(individual.enumerated()), id: \.element.persistentModelID) { index, player in
-                seatRow(
-                    name: player.name,
-                    remove: { individual.remove(at: index) },
-                    index: index,
-                    targets: [
-                        index > 0 ? ("Subir", index - 1) : nil,
-                        index < individual.count - 1 ? ("Bajar", index + 1) : nil,
-                    ].compactMap { $0 },
-                    move: moveIndividual
-                )
-            }
-            if individual.count < Burako.maxPlayers {
-                Button("Agregar jugador") { picking = .individual }
-                    .frame(minHeight: 44, alignment: .leading)
-            }
-        }
-    }
-
-    private func moveIndividual(_ source: Int, _ destination: Int) {
-        guard individual.indices.contains(source), individual.indices.contains(destination), source != destination else { return }
-        individual.insert(individual.remove(at: source), at: destination)
-    }
-
-    // MARK: - Pairs
-
-    private func pairSection(_ pair: Int) -> some View {
-        Section("Pareja \(pair + 1)") {
-            TextField(automaticName(pair), text: nameBinding(pair))
-                .submitLabel(.done)
-                .accessibilityLabel("Nombre de la pareja \(pair + 1)")
-            ForEach(0..<2, id: \.self) { seat in
-                let index = pair * 2 + seat
-                if let player = spots[index] {
-                    seatRow(
-                        name: player.name,
-                        remove: { setSpot(index, to: nil) },
-                        index: index,
-                        targets: (0..<4).filter { $0 != index }.map { ("Intercambiar con \(spots[$0]?.name ?? "lugar vacío")", $0) },
-                        move: swapSpots
+    @ViewBuilder
+    private var roster: some View {
+        if isPairs {
+            PlayerRoster(
+                lineup: $lineup,
+                kind: .burako,
+                blockTitles: (0..<2).map { "Pareja \($0 + 1)" },
+                blockHeader: { pair in
+                    AnyView(
+                        TextField(automaticName(pair), text: nameBinding(pair))
+                            .submitLabel(.done)
+                            .accessibilityLabel("Nombre de la pareja \(pair + 1)")
                     )
-                } else {
-                    Button("Agregar jugador") { picking = .spot(index) }
-                        .frame(minHeight: 44, alignment: .leading)
-                        .dropDestination(for: SeatDrag.self) { items, _ in
-                            guard let item = items.first else { return false }
-                            swapSpots(item.index, index)
-                            return true
-                        }
                 }
+            )
+            .onChange(of: lineup) { old, new in
+                // A pair that changes goes back to its automatic name (SPEC §3.3).
+                for pair in 0..<2 where old.blocks[pair] != new.blocks[pair] { customNames[pair] = nil }
             }
+        } else {
+            PlayerRoster(lineup: $lineup, kind: .burako)
         }
-    }
-
-    private func setSpot(_ index: Int, to player: Player?) {
-        spots[index] = player
-        customNames[index / 2] = nil
-    }
-
-    /// Swaps two spots (a Player with another, or with an empty one). A pair that changes
-    /// goes back to its automatic name (SPEC §3.3).
-    private func swapSpots(_ first: Int, _ second: Int) {
-        guard spots.indices.contains(first), spots.indices.contains(second), first != second else { return }
-        spots.swapAt(first, second)
-        customNames[first / 2] = nil
-        customNames[second / 2] = nil
     }
 
     private func nameBinding(_ pair: Int) -> Binding<String> {
@@ -277,47 +180,6 @@ struct BurakoNewMatchView: View {
                 customNames[pair] = (cleaned.isEmpty || limited == automaticName(pair)) ? nil : limited
             }
         )
-    }
-
-    // MARK: - Rows
-
-    /// A Player's row: draggable, removable, with accessibility actions for moving it (no
-    /// hidden gestures, SPEC §8).
-    private func seatRow(
-        name: String,
-        remove: @escaping () -> Void,
-        index: Int,
-        targets: [(title: String, index: Int)],
-        move: @escaping (_ from: Int, _ to: Int) -> Void
-    ) -> some View {
-        HStack {
-            Image(systemName: "line.3.horizontal")
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            Text(name)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: remove) {
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundStyle(.secondary)
-                    .frame(width: 44, height: 44)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Quitar a \(name)")
-        }
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-        .draggable(SeatDrag(index: index))
-        .dropDestination(for: SeatDrag.self) { items, _ in
-            guard let item = items.first else { return false }
-            move(item.index, index)
-            return true
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityActions {
-            ForEach(targets, id: \.index) { target in
-                Button(target.title) { move(index, target.index) }
-            }
-        }
     }
 
     // MARK: - Variant

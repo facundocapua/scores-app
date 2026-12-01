@@ -222,15 +222,24 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
   - **Truco:** segmented 15 / 30.
   - **Generala:** a switch.
   - **Burako:** Target score (2000 / 2500 / 3000 / "Otra", Other) and Muerto (three options).
-- **Player picker:**
+- **Player roster** (inline, shared by the three Games):
+  - **"En la mesa"** (At the table): the chosen Players in order, with drag handles always visible and a remove button. In Generala and individual Burako the order is the Turn order and each row shows its number. Every action of a drag also exists as an accessibility action (move up, move down, remove, move to the other Team).
+  - **"Sortear"** (Draw): appears with two or more Players in a list. It shuffles the Turn order at random and always changes it; it only reorders the list, and dragging still works afterwards.
+  - **"Jugadores"** (Players): the saved Players as chips with a colored initial avatar, those who played most recently first. The first 12 are shown, plus "Ver todos" (See all) when there are more, which opens the searchable Player picker. A tap seats the Player at the end of the list, and a tap on a seated Player removes them; seated chips show their Turn number (or a check in Teams). Chips are at least 44 pt high and wrap at large text sizes. When the table is full, the other chips are disabled.
+  - **"+ Nuevo"** (New): the chip turns into a text field in place. Confirming creates the Player and seats them; if the name already exists (comparison from [§3.3](#33-player-and-team)), the existing Player is seated. Names being typed also filter the chips. The field stays open for the next name until it is closed or the table is full.
+  - **"Repetir una partida"** (Repeat a match): up to 3 of the latest Matches of that Game (and shape: list, or Teams), with a lineup different from the one the screen opened with and from each other. One tap loads those Players in that order (in Truco, also the Team names). Deleted Players are left out. It is hidden when there is nothing to offer.
+  - **Avatar color:** derived from the name (ignoring case and accents) over a fixed palette of brand bean and world colors, each with white initials at 4.5:1 or more. Nothing is stored.
+  - VoiceOver reads a chip as, for example, "Fer, en la mesa, turno 2", and a row as "Fer, turno 2".
+- **Player picker** (opened by "Ver todos"):
   - It has a search field and shows first those who played most recently.
-  - If a new name is typed, "Agregar «Nombre»" (Add "Name") appears, which creates the Player and picks them. If the name already exists (with the comparison from [§3.3](#33-player-and-team)), the existing one is offered.
-  - Those already in the Match disappear from the picker. To move someone to another Team, first remove them from their current one.
-- **Generala and individual Burako:** the order is dragged. In Generala it is the Turn order. There is no draw.
+  - If a new name is typed, "Agregar «Nombre»" (Add "Name") appears, which creates the Player and picks them. If the name already exists, the existing one is offered.
+  - Those already in the Match disappear from the picker.
+  - **Empty states:** with no saved Players, "Todavía no hay jugadores"; with everyone already in the Match and nothing typed, "Ya están todos en la mesa. Escribí un nombre para agregar a alguien nuevo."; with a typed name that belongs to a Player already in the Match, "<Nombre> ya está en la mesa"; with no matches, the system search state.
+- **Generala and individual Burako:** the order is the Turn order, dragged or drawn with "Sortear" (see the roster above).
 - **Burako:**
-  - A segmented control picks **"Individual"** or **"Parejas"** (Pairs). In Pairs there are two blocks of two spots, and Players are swapped by dragging.
+  - A segmented control picks **"Individual"** or **"Parejas"** (Pairs). In Pairs there are two blocks of two spots ("Pareja 1" and "Pareja 2"): a tap on a chip seats the Player in the first free spot, and dragging moves or swaps Players between pairs.
   - When switching modes, the chosen Players are kept: pairs are formed as 1 and 2 against 3 and 4.
-- **Truco:** the two Team names and "Agregar Jugadores" (Add Players) as a secondary action.
+- **Truco:** the two Team names and "Agregar Jugadores" (Add Players) as a secondary action, which opens the roster with one block per Team (up to 3 Players each). A tap seats the Player in the Team with fewer Players (the first one on a tie), and dragging moves them between Teams.
 - **Minimums to Start:**
   - **Truco:** always possible.
   - **Generala:** 2 Players.
