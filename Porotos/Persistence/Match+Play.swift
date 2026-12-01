@@ -26,8 +26,52 @@ extension Match {
         if endedEarly {
             try resume(rules)
         } else {
+            let reorder = try log(rules).lastReorder
             try modify(rules, date: date) { $0.undo() }
+            if let reorder {
+                let back = inverse(of: reorder)
+                try applyOrder(back)
+                if let draftData, let game = R.self as? any ReorderableGame.Type {
+                    self.draftData = game.reorder(draft: draftData, order: back)
+                    try modelContext?.save()
+                }
+            }
         }
+    }
+
+    // MARK: - Reordering (ADR 0002)
+
+    /// Whether the Participants can be reordered: In progress, and more than one.
+    var canReorder: Bool { status == .inProgress && participants.count > 1 }
+
+    /// Moves the Participants: `order[newPosition]` is the position each one has now. Their
+    /// Entries (and a half-entered draft) go with them, and the Turn doesn't jump. It is a
+    /// change in the log, so Undo reverts it.
+    func reorder<R: ReorderableGame>(_ rules: R.Type, order: [Int], date: Date = .now) throws {
+        guard canReorder, order.sorted() == Array(participants.indices), order != Array(participants.indices) else {
+            return
+        }
+        let count = participants.count
+        try modify(rules, date: date) { R.reorder(order, participantCount: count, log: &$0) }
+        try applyOrder(order)
+        if let draftData {
+            self.draftData = R.reorder(draft: draftData, order: order)
+            try modelContext?.save()
+        }
+    }
+
+    private func inverse(of order: [Int]) -> [Int] {
+        var result = Array(repeating: 0, count: order.count)
+        for (new, old) in order.enumerated() { result[old] = new }
+        return result
+    }
+
+    /// Renumbers the Participants so the one now at `order[p]` goes to position `p`.
+    private func applyOrder(_ order: [Int]) throws {
+        let current = orderedParticipants
+        guard current.count == order.count else { return }
+        for (new, old) in order.enumerated() { current[old].order = new }
+        try modelContext?.save()
     }
 
     // MARK: - Mid-Match changes (SPEC §6.4)

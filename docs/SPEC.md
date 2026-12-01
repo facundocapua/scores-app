@@ -201,10 +201,12 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
 - Opening the app always lands on Home. If iOS kept it in memory, it returns to where it was.
 - **With no Matches In progress:** the "Porotos" wordmark and the three Game cards ("Nueva partida", New match). There is no onboarding.
 - **With Matches In progress:**
-  - At the top, one row per Match (Game, Participants, score and "Seguir", Continue), the last one scored first.
+  - At the top, one row per Match, the last one scored first: a thumbnail with the Game's world and art, the summary and "Seguir" (Continue).
+  - The summary shows all the scores with 1 or 2 Participants. With more, it leads with the leader ("Lidera Ana · 120") and then lists everybody's score, wrapping to more lines (up to 6 Players with 20-character names, at any Dynamic Type size, with no truncation).
+  - In Generala, the row says whose Turn it is ("Tira Fer").
   - Up to 3 are shown. "Ver todas" (See all) opens the full list.
   - In the rows and in "Ver todas", **swipe to delete**, with confirmation. It is the same as Discard.
-  - Below, the Game cards.
+  - Below, the Game cards: three full-width cards, each with its Game's art (matchsticks, dice, tiles) on the right, and the three titles in the same color and at the same optical height.
 - An icon opens **"Acerca de Porotos"** (About Porotos), with the privacy policy, the contact (email) and the version. There are no preferences.
 
 ### 5.2 New Match screen
@@ -326,7 +328,8 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
   - a Target score equal to or lower than some Burako total;
   - turning on "Generala servida gana" if a Served Generala has already happened.
 - **Team names:** edited from "⋯", with the rules of [§3.3](#33-player-and-team).
-- **Participants:** fixed once the Match has started, including the Generala Turn order.
+- **Participants:** the Participants themselves are fixed once the Match has started.
+- **Player order:** in Generala and individual Burako (not Truco or Burako in pairs), "Cambiar el orden" in "⋯" opens a sheet with the Players to drag (always-visible handles) and "Sortear". It is only available while the Match is In progress. Whole columns move with their Entries and totals. The Generala Turn does not jump: whoever was rolling keeps rolling, and the Turn follows the new order from there. The sheet says so ("Los puntos se mueven con cada jugador. Sigue tirando Fer."). Undo reverts the reorder, and the History shows the final order (see [ADR 0002](adr/0002-reordering-is-a-change-in-the-log.md)).
 - **Players:** can be renamed or deleted at any time (see [§3.3](#33-player-and-team) and [§5.6](#56-players)).
 
 ### 6.5 Closing the app

@@ -59,6 +59,19 @@ extension GameRules {
     }
 }
 
+/// A Game whose Participants can change order mid-Match (SPEC §6.4, ADR 0002): Generala and
+/// individual Burako.
+protocol ReorderableGame: GameRules {
+    /// Reorders the Entries in `log` (`order[newPosition] == oldPosition`).
+    static func reorder(_ order: [Int], participantCount: Int, log: inout EntryLog<Entry>)
+    /// The half-entered draft, reordered the same way.
+    static func reorder(draft: Data, order: [Int]) -> Data
+}
+
+extension ReorderableGame {
+    static func reorder(draft: Data, order: [Int]) -> Data { draft }
+}
+
 /// What is computed from a Match. Participants are identified by their position.
 struct Outcome: Equatable, Sendable {
     var scores: [Int]
