@@ -12,6 +12,7 @@ struct TrucoNewMatchView: View {
     @State private var names: [String]
     @State private var players: [[Player]]
     @State private var target: Int
+    @State private var showingRules = false
     @State private var showsPlayers: Bool
     @State private var pickingFor: PickingTeam?
 
@@ -75,7 +76,11 @@ struct TrucoNewMatchView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar", action: onCancel)
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Reglas", systemImage: "book") { showingRules = true }
+                }
             }
+            .sheet(isPresented: $showingRules) { RulesSheet(kind: .truco, variant: nil) }
             .safeAreaInset(edge: .bottom) {
                 Button(action: start) {
                     Text("Empezar")

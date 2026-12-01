@@ -33,6 +33,7 @@ struct BurakoNewMatchView: View {
     @State private var targetChoice: Int
     @State private var otherTarget: String
     @State private var muerto: Burako.Muerto
+    @State private var showingRules = false
     @State private var picking: Picking?
     @FocusState private var otherFocused: Bool
 
@@ -139,11 +140,15 @@ struct BurakoNewMatchView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar", action: onCancel)
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Reglas", systemImage: "book") { showingRules = true }
+                }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("Listo") { otherFocused = false }
                 }
             }
+            .sheet(isPresented: $showingRules) { RulesSheet(kind: .burako, variant: nil) }
             .safeAreaInset(edge: .bottom) {
                 Button(action: start) {
                     Text("Empezar")

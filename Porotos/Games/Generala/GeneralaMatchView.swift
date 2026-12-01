@@ -14,6 +14,7 @@ struct GeneralaMatchView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var editing: GeneralaCell?
     @State private var showingDetails = false
+    @State private var showingRules = false
     @State private var endingOptions = false
     @State private var confirmingDiscard = false
     @State private var cellTick = 0
@@ -76,6 +77,9 @@ struct GeneralaMatchView: View {
         .sheet(isPresented: $showingDetails) {
             GeneralaDetailsSheet(match: match)
         }
+        .sheet(isPresented: $showingRules) {
+            RulesSheet(kind: .generala, variant: .generala(variant))
+        }
     }
 
     // MARK: - Toolbar
@@ -108,6 +112,7 @@ struct GeneralaMatchView: View {
             if !isFinished {
                 Menu {
                     Button("Detalles", systemImage: "info.circle") { showingDetails = true }
+                    Button("Reglas", systemImage: "book") { showingRules = true }
                     Button("Terminar partida", systemImage: "flag.checkered") { endingOptions = true }
                 } label: {
                     Label("Más", systemImage: "ellipsis.circle")

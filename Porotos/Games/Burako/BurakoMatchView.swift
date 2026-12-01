@@ -15,6 +15,7 @@ struct BurakoMatchView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var calculator: BurakoCalculatorMode?
     @State private var showingDetails = false
+    @State private var showingRules = false
     @State private var endingOptions = false
     @State private var confirmingDiscard = false
     @State private var restoredDraft = false
@@ -72,6 +73,9 @@ struct BurakoMatchView: View {
         }
         .sheet(isPresented: $showingDetails) {
             BurakoDetailsSheet(match: match)
+        }
+        .sheet(isPresented: $showingRules) {
+            RulesSheet(kind: .burako, variant: .burako(variant))
         }
         .confirmationDialog("Terminar partida", isPresented: $endingOptions, titleVisibility: .visible) {
             Button("Terminar con este resultado") { try? match.endEarly() }
@@ -191,6 +195,7 @@ struct BurakoMatchView: View {
             if !isFinished {
                 Menu {
                     Button("Detalles", systemImage: "info.circle") { showingDetails = true }
+                    Button("Reglas", systemImage: "book") { showingRules = true }
                     Button("Terminar partida", systemImage: "flag.checkered", role: .destructive) {
                         endingOptions = true
                     }

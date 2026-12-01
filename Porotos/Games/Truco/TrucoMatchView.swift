@@ -13,6 +13,7 @@ struct TrucoMatchView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingDetails = false
+    @State private var showingRules = false
     @State private var endingOptions = false
     @State private var confirmingDiscard = false
     @State private var pointTick = 0
@@ -58,6 +59,9 @@ struct TrucoMatchView: View {
         .sensoryFeedback(.success, trigger: isFinished) { old, new in !old && new }
         .sheet(isPresented: $showingDetails) {
             TrucoDetailsSheet(match: match)
+        }
+        .sheet(isPresented: $showingRules) {
+            RulesSheet(kind: .truco, variant: .truco(variant))
         }
     }
 
@@ -223,6 +227,7 @@ struct TrucoMatchView: View {
             if !isFinished {
                 Menu {
                     Button("Detalles", systemImage: "info.circle") { showingDetails = true }
+                    Button("Reglas", systemImage: "book") { showingRules = true }
                 } label: {
                     Label("Más", systemImage: "ellipsis.circle")
                 }
