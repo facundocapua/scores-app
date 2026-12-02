@@ -104,7 +104,7 @@ enum RulesContent {
             heading: "Envido",
             bullets: [
                 "Se canta antes de tirar la primera carta. Envido vale 2 y real envido, 3. Se pueden juntar (envido y envido, envido y real envido…).",
-                "Falta envido: vale lo que le falta al que va ganando para terminar. Cada mesa lo arregla a su manera, conviene acordarlo antes.",
+                "Falta envido: depende de cómo va el partido. Si los dos equipos están en las malas, se juega el partido entero. Si alguno ya está en las buenas, vale lo que le falta al que va ganando para terminar.",
                 "Si no se quiere, el que cantó se lleva 1 punto (o lo que ya estaba cantado).",
                 "El tanto: con dos cartas del mismo palo, sumás sus valores más 20. Las figuras (10, 11 y 12) valen 0. Sin dos del mismo palo, vale la carta más alta. El máximo es 33. Si hay empate, gana el mano.",
             ]
@@ -176,7 +176,7 @@ enum RulesContent {
         Section(
             heading: "Generala servida",
             paragraphs: [
-                "Si te sale generala en el primer tiro, en la mayoría de las mesas ganás la partida en el acto. Otras mesas la anotan como una generala más y siguen jugando.",
+                "Si te sale generala en el primer tiro, en la mayoría de las mesas ganás la partida en el acto. En otras mesas no corta la partida: vale 55, como cualquier jugada servida que vale 5 más que armada.",
             ]
         ),
         Section(
@@ -232,7 +232,7 @@ enum RulesContent {
         Section(
             heading: "Comodines",
             paragraphs: [
-                "El comodín y el 2 reemplazan a cualquier ficha, pero cada juego lleva uno solo. El 1 va al principio de la escalera o después del 13.",
+                "El comodín y el 2 reemplazan a cualquier ficha. Cada juego lleva hasta dos comodines. El 1 va al principio de la escalera o después del 13.",
             ]
         ),
         Section(
