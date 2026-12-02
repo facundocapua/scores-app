@@ -127,6 +127,21 @@ struct PlayerDirectoryTests {
     }
 }
 
+struct SeatDescriptionTests {
+    @Test func seatedInAListReadsTheTurn() {
+        #expect(SeatDescription.value(seated: true, turn: 2, blockTitle: nil, full: false) == "en la mesa, turno 2")
+    }
+
+    @Test func seatedInATeamReadsTheTeam() {
+        #expect(SeatDescription.value(seated: true, turn: nil, blockTitle: "Pareja 1", full: true) == "en la mesa, Pareja 1")
+    }
+
+    @Test func notSeatedSaysWhetherTheTableIsFull() {
+        #expect(SeatDescription.value(seated: false, turn: nil, blockTitle: nil, full: false) == "no está en la mesa")
+        #expect(SeatDescription.value(seated: false, turn: nil, blockTitle: nil, full: true) == "no está en la mesa, la mesa está llena")
+    }
+}
+
 @MainActor
 struct PlayerPickerOptionsTests {
     let container: ModelContainer

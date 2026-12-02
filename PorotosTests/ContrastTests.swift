@@ -280,7 +280,9 @@ struct InProgressSummaryTests {
         let summary = InProgressSummary(match: match)
         #expect(summary.headline == "Lidera \(people[0].name) · 30")
         #expect(summary.turn == "Tira \(people[1].name)")
-        #expect(summary.scores?.contains(people[5].name) == true)
+        #expect(summary.allScores?.contains(people[5].name) == true)
+        // Not shown, but VoiceOver hears everybody.
+        #expect(summary.spokenLabel(game: "Generala").contains(people[5].name))
     }
 
     @Test @MainActor func twoParticipantsShowBothScoresAndNoTurnForTruco() throws {
@@ -290,6 +292,16 @@ struct InProgressSummaryTests {
         let summary = InProgressSummary(match: match)
         #expect(summary.headline == "Nosotros 4 · Ellos 0")
         #expect(summary.turn == nil)
-        #expect(summary.scores == nil)
+        #expect(summary.spokenLabel(game: "Truco") == "Truco, Nosotros 4 · Ellos 0")
+    }
+
+    @Test func headlinesOfALargerMatch() {
+        let names = ["Ana", "Beto", "Cami", "Dani"]
+        #expect(InProgressSummary.headline(names: names, scores: [0, 0, 0, 0]) == "Recién empieza")
+        #expect(InProgressSummary.headline(names: names, scores: [30, 0, 20, 0]) == "Lidera Ana · 30")
+        #expect(InProgressSummary.headline(names: names, scores: [-10, -50, -20, -30]) == "Lidera Ana · -10")
+        #expect(InProgressSummary.headline(names: names, scores: [30, 30, 20, 0]) == "Empatan Ana y Beto · 30")
+        #expect(InProgressSummary.headline(names: names, scores: [30, 30, 30, 0]) == "Empatan 3 jugadores · 30")
+        #expect(InProgressSummary.headline(names: names, scores: [30, 30, 30, 30]) == "Empate en 30")
     }
 }

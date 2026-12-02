@@ -60,3 +60,25 @@ struct PlayerAvatar: View {
             .accessibilityHidden(true)
     }
 }
+
+/// The mark of a seated Player on a chip or a picker row: the Turn number, or a check when
+/// the table has no Turn order (Teams).
+struct SeatBadge: View {
+    var turn: Int?
+
+    var body: some View {
+        Group {
+            if let turn {
+                Text("\(turn)")
+                    .font(.footnote.weight(.bold).monospacedDigit())
+            } else {
+                Image(systemName: "checkmark")
+                    .font(.footnote.weight(.bold))
+            }
+        }
+        .foregroundStyle(Color.onBrand)
+        .frame(minWidth: 22, minHeight: 22)
+        .background(Color.brandFill, in: Circle())
+        .accessibilityHidden(true)
+    }
+}
