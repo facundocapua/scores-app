@@ -232,3 +232,23 @@ enum Burako: GameRules {
         return "\(total), faltan \(grouped(remaining(score: score, target: target)))"
     }
 }
+
+extension Burako: ReorderableGame {
+    static func reorder(_ order: [Int], participantCount: Int, log: inout EntryLog<Entry>) {
+        log.reorder(order, rolling: nil) { hand, _ in permuted(hand, order) }
+    }
+
+    static func reorder(draft: Data, order: [Int]) -> Data {
+        guard var decoded = try? Coding.decode(Draft.self, from: draft) else { return draft }
+        decoded.hand = permuted(decoded.hand, order)
+        decoded.participant = order.firstIndex(of: decoded.participant) ?? 0
+        return (try? Coding.encode(decoded)) ?? draft
+    }
+
+    private static func permuted(_ hand: Hand, _ order: [Int]) -> Hand {
+        var hand = hand
+        guard hand.lines.count == order.count else { return hand }
+        hand.lines = order.map { hand.lines[$0] }
+        return hand
+    }
+}

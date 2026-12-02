@@ -101,36 +101,101 @@ struct InProgressList: View {
     }
 }
 
-/// A Match In progress: Game, Participants, score and "Seguir".
+/// What an In progress row says about a Match. With one or two Participants, every score.
+/// With more, only who leads and, in Generala, whose Turn it is: 6 Players with 20-letter
+/// names would otherwise make the row nine lines tall. VoiceOver still hears every score.
+struct InProgressSummary: Equatable {
+    /// The headline: the scores of 1 or 2 Participants, or the state of a larger Match
+    /// ("Lidera Ana · 120", "Empatan Ana y Beto · 30", "Empate en 30", "Recién empieza").
+    var headline: String
+    /// "Tira Fer", when the Game has Turns and someone is still to roll.
+    var turn: String?
+    /// Everybody's score, "Ana 30 · Beto 20 · ...". Not shown when there are more than two
+    /// Participants; the row's VoiceOver label includes it.
+    var allScores: String?
+
+    init(match: Match) {
+        let names = match.orderedParticipants.map(\.name)
+        guard let rules = GameCatalog.rules(for: match.kind),
+              let outcome = try? match.outcome(using: rules)
+        else {
+            headline = names.joined(separator: " · ")
+            return
+        }
+        allScores = zip(names, outcome.scores).map { "\($0) \($1)" }.joined(separator: " · ")
+        if names.count <= 2 {
+            headline = allScores ?? ""
+        } else {
+            headline = Self.headline(names: names, scores: outcome.scores)
+        }
+        if match.kind == .generala,
+           let log = try? match.log(Generala.self),
+           let index = Generala.turn(participantCount: names.count, entries: log.entries),
+           names.indices.contains(index) {
+            turn = "Tira \(names[index])"
+        }
+    }
+
+    /// The headline of a Match with more than two Participants.
+    static func headline(names: [String], scores: [Int]) -> String {
+        let top = scores.max() ?? 0
+        let leaders = Outcome.leaders(scores)
+        guard scores.contains(where: { $0 != 0 }) else { return "Recién empieza" }
+        switch leaders.count {
+        case 1:
+            return "Lidera \(names[leaders[0]]) · \(top)"
+        case names.count:
+            return "Empate en \(top)"
+        case 2:
+            return "Empatan \(names[leaders[0]]) y \(names[leaders[1]]) · \(top)"
+        default:
+            return "Empatan \(leaders.count) jugadores · \(top)"
+        }
+    }
+
+    /// What VoiceOver reads for the row, with every score even when they are not shown.
+    func spokenLabel(game: String) -> String {
+        [game, headline, turn, headline == allScores ? nil : allScores]
+            .compactMap { $0 }.joined(separator: ", ")
+    }
+}
+
+/// A Match In progress: its Game's art, the summary and "Seguir".
 struct InProgressRow: View {
     var match: Match
     var onContinue: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var summary: String {
-        let names = match.orderedParticipants.map(\.name)
-        guard let rules = GameCatalog.rules(for: match.kind),
-              let outcome = try? match.outcome(using: rules)
-        else { return names.joined(separator: " · ") }
-        return zip(names, outcome.scores).map { "\($0) \($1)" }.joined(separator: " · ")
-    }
-
     var body: some View {
+        let summary = InProgressSummary(match: match)
         // At accessibility sizes the button goes below the text, so neither is squeezed.
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
             : AnyLayout(HStackLayout(spacing: 12))
         layout {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(match.kind.displayName)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Text(summary)
-                    .font(.headline)
-                    .foregroundStyle(Color.primary)
+            // At accessibility sizes the thumbnail goes above the text, which then gets the
+            // full width (long names would otherwise break in the middle of a word).
+            let head = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+            head {
+                GameThumbnail(kind: match.kind)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(match.kind.displayName)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Text(summary.headline)
+                        .font(.headline)
+                        .foregroundStyle(Color.primary)
+                    if let turn = summary.turn {
+                        Text(turn)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.brand)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: onContinue) {
                 Text("Seguir")
                     .font(.subheadline.weight(.semibold))
@@ -143,8 +208,10 @@ struct InProgressRow: View {
         }
         .contentShape(Rectangle())
         .onTapGesture(perform: onContinue)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(summary.spokenLabel(game: match.kind.displayName))
         .accessibilityAction(named: "Seguir", onContinue)
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -158,25 +225,22 @@ struct GameCard: View {
 
     var body: some View {
         Button(action: action) {
-            ZStack(alignment: .bottomLeading) {
-                background
-                art
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-                    .padding(14)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(kind.displayName)
-                        .font(titleFont)
-                        .foregroundStyle(titleColor)
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 8) {
+                    GameTitle(kind: kind)
                     Text(tagline)
                         .font(.footnote)
                         // On the lightest felt, 85% ink falls to 4.3:1, so Generala keeps full ink.
                         .opacity(kind == .generala ? 1 : 0.85)
                 }
                 .foregroundStyle(ink)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                GameArt(kind: kind, size: 70)
             }
-            .frame(minHeight: 132)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity, minHeight: 112)
+            .background { GameWorldBackground(kind: kind) }
             .clipShape(RoundedRectangle(cornerRadius: 18))
         }
         .buttonStyle(.plain)
@@ -192,39 +256,12 @@ struct GameCard: View {
         }
     }
 
-    private var titleFont: Font {
-        switch kind {
-        case .truco: DisplayFont.bevan.scaled(30, relativeTo: .title)
-        case .generala: DisplayFont.abrilFatface.scaled(30, relativeTo: .title)
-        case .burako: DisplayFont.alfaSlabOne.scaled(30, relativeTo: .title)
-        }
-    }
-
-    private var titleColor: Color {
-        kind == .generala ? GeneralaWorld.brass : ink
-    }
-
+    /// The same ink for the three titles: each world's text color.
     private var ink: Color {
         switch kind {
         case .truco: TrucoWorld.ink
         case .generala: GeneralaWorld.ink
         case .burako: BurakoWorld.ink
-        }
-    }
-
-    @ViewBuilder private var background: some View {
-        switch kind {
-        case .truco: TrucoWorld.ground
-        case .generala:
-            RadialGradient(colors: [GeneralaWorld.feltLight, GeneralaWorld.feltDark], center: UnitPoint(x: 0.3, y: 0.2), startRadius: 0, endRadius: 400)
-        case .burako: BurakoWorld.ground
-        }
-    }
-
-    @ViewBuilder private var art: some View {
-        if kind == .truco {
-            MatchstickGroup(count: 5)
-                .frame(height: 70)
         }
     }
 }
@@ -233,5 +270,22 @@ struct GameCard: View {
     let container = try! Store.container(inMemory: true)
     let match = try! Match.create(Truco.self, variant: .to30, participants: Truco.initialParticipants, in: container.mainContext)
     try! match.modify(Truco.self) { $0.add(.init(team: 0, points: 1)) }
+    return HomeView().modelContainer(container)
+}
+
+#Preview("In progress, 6 long names") {
+    let container = try! Store.container(inMemory: true)
+    let context = container.mainContext
+    let names = ["Maximiliano Gonzalez", "Ana Paula Rodriguez", "Juan Bautista Perez", "Maria de los Angeles", "Facundo Capuaaaaaaaa", "Cristobal Colon Sosa"]
+    let people = names.map { Player(name: $0) }
+    people.forEach { context.insert($0) }
+    let generala = try! Match.create(Generala.self, variant: .standard, participants: people.map { .player($0) }, in: context)
+    try! generala.modify(Generala.self) { Generala.place(.points(30), in: .fullHouse, of: 0, log: &$0) }
+    try! generala.modify(Generala.self) { Generala.place(.points(20), in: .fullHouse, of: 1, log: &$0) }
+    let truco = try! Match.create(Truco.self, variant: .to30, participants: Truco.initialParticipants, in: context)
+    try! truco.modify(Truco.self) { $0.add(.init(team: 0, points: 4)) }
+    try! Match.create(Burako.self, variant: .init(target: 3000, muerto: .addsAndSubtracts), participants: [
+        ParticipantDraft(teamName: "Nosotros"), ParticipantDraft(teamName: "Ellos"),
+    ], in: context)
     return HomeView().modelContainer(container)
 }

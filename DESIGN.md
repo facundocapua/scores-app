@@ -13,7 +13,10 @@ Adding a new Game means defining its world with these same four elements.
 - **Brand:** bean red `#8E2A23` as tint, with `#FFF6EE` text on top of it (7.9:1). In dark mode the tint used for text and icons lightens to `#E5857A`, because `#8E2A23` reaches only 2:1 over the dark system backgrounds. As a fill carrying `#FFF6EE` text, the red stays `#8E2A23` in both modes.
 - **Background and surfaces:** system semantic colors (`systemGroupedBackground` and `secondarySystemGroupedBackground`). Automatic light and dark mode.
 - **Wordmark:** "Porotos" in **Shrikhand**, only in the Home title. Everything else uses SF Pro with Dynamic Type.
-- **Home = game picker:** at the top, one row per In progress Match with the "Seguir" (Continue) button (up to 3, plus "Ver todas", See all); below, "Nueva partida" (New match) with one large card per Game that previews its world (matchsticks, dice on felt and tiles). The full flow is in `docs/SPEC.md`.
+- **Home = game picker:** at the top, one row per In progress Match with the "Seguir" (Continue) button (up to 3, plus "Ver todas", See all); below, "Nueva partida" (New match) with one full-width card per Game that previews its world. The full flow is in `docs/SPEC.md`.
+- **Game cards:** each has the same decorative art on the right, 70 pt, hidden from VoiceOver: five matchsticks (Truco), three ivory dice with dark pips thrown on the felt, a little rotated (Generala), and four ivory tiles fanned out with numbers in the four tile colors (Burako). The title and the tagline are centered vertically as a block.
+- **Titles:** the three Game titles use the world's text color (Generala no longer uses brass) and one cap height (22 pt at the default size, scaling with Dynamic Type). Each display face (Bevan, Abril Fatface, Alfa Slab One) is sized from its own cap-height metric, and the title's box is trimmed to the cap height, so they sit at the same optical height and the same distance from the tagline whatever each face's ascent and descent.
+- **In progress row:** a 56 pt thumbnail with the Game's world color and art on the left, the summary in the middle and "Seguir" (bean red, `#FFF6EE` on it) on the right. The summary leads with what matters: with 1 or 2 Participants, all the scores; with more, only the state of the lead ("Lidera Ana · 120", "Empatan Ana y Beto · 30", "Empate en 30", or "Recién empieza" while everybody is at 0), never the full list, so the row stays short with 6 long names. Generala adds "Tira Fer" (Fer rolls) in the brand tint. VoiceOver still reads every score. At accessibility sizes the thumbnail goes above the text and "Seguir" below it, so long names (up to 20 characters, 6 Players) keep the full width and never break in the middle of a word or truncate.
 - **Tab bar:** Jugar · Historial · Jugadores (Play · History · Players).
 
 ## Truco: matchsticks
@@ -29,11 +32,11 @@ Adding a new Game means defining its world with these same four elements.
 ## Generala: casino felt
 
 - **Background:** green felt with overhead light, from `#127049` to `#0D5A3B` and `#083D28`.
-- **Accents:** brass `#D8B45A` for the title, the Scoresheet frame, the totals and the Player who is rolling. Text `#F4F0E2`, secondary text `#D2E6DA` (the prototype's `#A9C7B5` gave 3.4:1 under the overhead light, `#127049`; this one gives 4.7:1). Brass is used only on large text and borders, never on small text.
+- **Accents:** brass `#D8B45A` for the Scoresheet frame, the totals and the Player who is rolling. Text `#F4F0E2`, secondary text `#D2E6DA` (the prototype's `#A9C7B5` gave 3.4:1 under the overhead light, `#127049`; this one gives 4.7:1). Brass is used only on large text and borders, never on small text.
 - **Scoresheet:** categories go in rows (ones to sixes with die faces, Straight, Full house, Four of a kind, Generala, Double Generala and Total) and Players in columns. A line separates the numbers section from the combinations section.
 - **Turn:** the column of the Player who is rolling is highlighted with a brass veil and the label "Tira" (Rolls).
 - **Cells:** empty, with a faint dot; Served with a brass superscript "S"; Scratched as an "✕" in the text color `#F4F0E2` (it does not depend on color alone).
-- **Display:** **Abril Fatface** for the title and the totals. The numbers in the cells use tabular SF Rounded.
+- **Display:** **Abril Fatface** for the title and the totals. On Home, the title uses the text color, like the other Games. The numbers in the cells use tabular SF Rounded.
 - **Interaction:** tapping a cell opens a native sheet with the possible values, the served option and "Tachar" (Scratch). On scoring, the Turn passes to the next Player. "Terminar partida" is in the "⋯" menu.
 
 ## Burako: tiles on the table
@@ -68,3 +71,9 @@ Decided in [Accessibility and use at the table](https://github.com/facundocapua/
 - **One hand:** frequent actions go in the bottom two thirds. Undo stays in the navigation bar. No hidden gestures (no shake to undo).
 - **Haptics:** a light tap for each point or cell scored, a success one on finishing and a warning one on undoing. They respect the system setting, with no switch of their own.
 - **Reduce Motion:** animations (the matchstick, the tiles, the end inversion) become short fades.
+
+## Player roster (New Match)
+
+- **Chips:** capsule, at least 44 pt high, with a round avatar (the Player's initial in white over a color derived from the name, from a fixed palette of brand bean and world colors; all pass 4.5:1) and the name. A seated chip gets the brand tint, a 2 pt brand border and a badge with the Turn number (a check in Teams), so the state never relies on color alone.
+- **"+ Nuevo":** a dashed brand capsule that turns into a text field in place.
+- **Rows ("En la mesa"):** drag handle, Turn number, avatar, name and a remove button. Avatars stop growing at 40 pt so names keep their room at the largest text sizes; chips wrap.

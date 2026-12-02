@@ -2,8 +2,8 @@ import SwiftData
 import SwiftUI
 
 /// The "⋯" details of a Generala Match (SPEC §5.3, §6.4): the Variant, which can be changed
-/// unless it would end the Match on the spot, and the Players in Turn order. Participants and
-/// the Turn order are fixed once the Match has started.
+/// unless it would end the Match on the spot, and the Players in Turn order. The Players are
+/// fixed once the Match has started; only their order changes (`ReorderPlayersSheet`).
 struct GeneralaDetailsSheet: View {
     @Bindable var match: Match
     @Environment(\.dismiss) private var dismiss

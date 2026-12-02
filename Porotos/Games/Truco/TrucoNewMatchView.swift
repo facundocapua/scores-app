@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 /// The New Match screen for Truco (SPEC §5.2): the two Team names, "Agregar Jugadores" as a
-/// secondary action, the 15/30 segmented control and "Empezar" fixed at the bottom. It
+/// secondary action that opens the inline roster with a block per Team, the 15/30 segmented control and "Empezar" fixed at the bottom. It
 /// preloads the setup it is given (the remembered one, or a Rematch's).
 struct TrucoNewMatchView: View {
     var onStart: (Match) -> Void
@@ -10,14 +10,13 @@ struct TrucoNewMatchView: View {
 
     @Environment(\.modelContext) private var context
     @State private var names: [String]
-    @State private var players: [[Player]]
+    @State private var lineup: Lineup<Player>
     @State private var target: Int
+    @State private var showingRules = false
     @State private var showsPlayers: Bool
-    @State private var pickingFor: PickingTeam?
 
-    private struct PickingTeam: Identifiable {
-        var id: Int
-    }
+    /// Most Truco formats go up to 3 against 3.
+    private static let playersPerTeam = 3
 
     init(setup: MatchSetup<Truco.Variant>, onStart: @escaping (Match) -> Void, onCancel: @escaping () -> Void) {
         self.onStart = onStart
@@ -25,13 +24,9 @@ struct TrucoNewMatchView: View {
         let drafts = (0..<2).map { setup.participants.indices.contains($0) ? setup.participants[$0] : Truco.initialParticipants[$0] }
         let players = drafts.map { $0.players.compactMap { $0 } }
         _names = State(initialValue: drafts.enumerated().map { $1.teamName ?? Truco.teamNames[$0] })
-        _players = State(initialValue: players)
+        _lineup = State(initialValue: Lineup(blocks: players, capacity: Self.playersPerTeam, fill: .balanced))
         _target = State(initialValue: setup.variant.target)
         _showsPlayers = State(initialValue: players.contains { !$0.isEmpty })
-    }
-
-    private var chosen: Set<PersistentIdentifier> {
-        Set(players.flatMap { $0 }.map(\.persistentModelID))
     }
 
     var body: some View {
@@ -48,15 +43,16 @@ struct TrucoNewMatchView: View {
                 }
 
                 if showsPlayers {
-                    ForEach(0..<2, id: \.self) { team in
-                        Section(TeamName.resolved(names[team], default: Truco.teamNames[team])) {
-                            ForEach(players[team]) { player in
-                                Text(player.name)
+                    PlayerRoster(
+                        lineup: $lineup,
+                        kind: .truco,
+                        blockTitles: (0..<2).map { resolvedName($0) },
+                        onLoadRecent: { recent in
+                            for (team, name) in recent.teamNames.enumerated() where names.indices.contains(team) {
+                                names[team] = name ?? ""
                             }
-                            .onDelete { players[team].remove(atOffsets: $0) }
-                            Button("Agregar jugador") { pickingFor = PickingTeam(id: team) }
                         }
-                    }
+                    )
                 }
 
                 Section("Variante") {
@@ -75,7 +71,11 @@ struct TrucoNewMatchView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar", action: onCancel)
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Reglas", systemImage: "book") { showingRules = true }
+                }
             }
+            .sheet(isPresented: $showingRules) { RulesSheet(kind: .truco, variant: nil) }
             .safeAreaInset(edge: .bottom) {
                 Button(action: start) {
                     Text("Empezar")
@@ -91,16 +91,17 @@ struct TrucoNewMatchView: View {
                 .background(.bar)
                 .disabled(!Truco.canStart(with: drafts))
             }
-            .sheet(item: $pickingFor) { picking in
-                PlayerPicker(excluded: chosen) { players[picking.id].append($0) }
-            }
         }
     }
 
     private var drafts: [ParticipantDraft] {
         (0..<2).map { team in
-            .team(TeamName.resolved(names[team], default: Truco.teamNames[team]), players: players[team])
+            .team(resolvedName(team), players: lineup.blocks.indices.contains(team) ? lineup.blocks[team] : [])
         }
+    }
+
+    private func resolvedName(_ team: Int) -> String {
+        TeamName.resolved(names[team], default: Truco.teamNames[team])
     }
 
     private func nameBinding(_ team: Int) -> Binding<String> {

@@ -10,6 +10,9 @@ enum GeneralaWorld {
     static let ink = Color(hex: 0xF4F0E2)
     static let dim = Color(hex: 0xD2E6DA)
     static let end = Color(hex: 0xF0948A)
+    /// The ivory of the dice and their pips (`GameArt`).
+    static let dieIvory = Color(hex: 0xF7F2E6)
+    static let diePip = Color(hex: 0x1F1F1F)
 
     /// Green felt with an overhead light.
     static var background: some View {

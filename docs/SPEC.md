@@ -201,10 +201,12 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
 - Opening the app always lands on Home. If iOS kept it in memory, it returns to where it was.
 - **With no Matches In progress:** the "Porotos" wordmark and the three Game cards ("Nueva partida", New match). There is no onboarding.
 - **With Matches In progress:**
-  - At the top, one row per Match (Game, Participants, score and "Seguir", Continue), the last one scored first.
+  - At the top, one row per Match, the last one scored first: a thumbnail with the Game's world and art, the summary and "Seguir" (Continue).
+  - The summary shows all the scores with 1 or 2 Participants. With more, it shows only the lead ("Lidera Ana · 120"; "Empatan Ana y Beto · 30" on a tie for the lead, "Empatan 3 jugadores · 30" with more; "Empate en 30" when everybody is tied; "Recién empieza" while everybody is at 0) and, in Generala, whose Turn it is ("Tira Fer"). The full list of scores is not shown, but VoiceOver reads it. The row stays short for up to 6 Players with 20-character names, at any Dynamic Type size, with no truncation.
+  - In Generala, the row says whose Turn it is ("Tira Fer").
   - Up to 3 are shown. "Ver todas" (See all) opens the full list.
   - In the rows and in "Ver todas", **swipe to delete**, with confirmation. It is the same as Discard.
-  - Below, the Game cards.
+  - Below, the Game cards: three full-width cards, each with its Game's art (matchsticks, dice, tiles) on the right, and the three titles in the same color and at the same optical height.
 - An icon opens **"Acerca de Porotos"** (About Porotos), with the privacy policy, the contact (email) and the version. There are no preferences.
 
 ### 5.2 New Match screen
@@ -222,19 +224,30 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
   - **Truco:** segmented 15 / 30.
   - **Generala:** a switch.
   - **Burako:** Target score (2000 / 2500 / 3000 / "Otra", Other) and Muerto (three options).
-- **Player picker:**
-  - It has a search field and shows first those who played most recently.
-  - If a new name is typed, "Agregar «Nombre»" (Add "Name") appears, which creates the Player and picks them. If the name already exists (with the comparison from [§3.3](#33-player-and-team)), the existing one is offered.
-  - Those already in the Match disappear from the picker. To move someone to another Team, first remove them from their current one.
-- **Generala and individual Burako:** the order is dragged. In Generala it is the Turn order. There is no draw.
+- **Player roster** (inline, shared by the three Games):
+  - **"En la mesa"** (At the table): the chosen Players in order, with drag handles always visible and a remove button. In Generala and individual Burako the order is the Turn order and each row shows its number. Every action of a drag also exists as an accessibility action (move up, move down, remove, move to the other Team).
+  - **"Sortear"** (Draw): appears with two or more Players in a list. It shuffles the Turn order at random and always changes it; it only reorders the list, and dragging still works afterwards.
+  - **"Jugadores"** (Players): the saved Players as chips with a colored initial avatar, those who played most recently first. The first 12 are shown, plus "Ver todos" (See all) when there are more, which opens the searchable Player picker (see below). A tap seats the Player at the end of the list, and a tap on a seated Player removes them; seated chips show their Turn number (or a check in Teams). Chips are at least 44 pt high and wrap at large text sizes. When the table is full, the other chips are disabled.
+  - **"+ Nuevo"** (New): the chip turns into a text field in place. Confirming creates the Player and seats them; if the name already exists (comparison from [§3.3](#33-player-and-team)), the existing Player is seated. Names being typed also filter the chips. The field stays open for the next name until it is closed or the table is full.
+  - **"Repetir una partida"** (Repeat a match): up to 3 of the latest Matches of that Game (and shape: list, or Teams), with a lineup different from the one the screen opened with and from each other. One tap loads those Players in that order (in Truco, also the Team names). Deleted Players are left out. It is hidden when there is nothing to offer.
+  - **Avatar color:** derived from the name (ignoring case and accents) over a fixed palette of brand bean and world colors, each with white initials at 4.5:1 or more. Nothing is stored.
+  - VoiceOver reads a chip as, for example, "Fer, en la mesa, turno 2", and a row as "Fer, turno 2".
+- **Player picker** (opened by "Ver todos"):
+  - It has a search field and shows first those who played most recently. It stays open to pick several Players; a "Listo" (Done) button closes it.
+  - A tap on a Player seats them (first free spot, as the chips do, including Teams and pairs) or, if they are already seated, removes them. Seated Players stay in the list with a checkmark badge showing their Turn number (or a check in Teams). Rows are at least 44 pt high. VoiceOver reads "Fer, en la mesa, turno 2" and the row is a button with the selected trait.
+  - If a new name is typed, "Agregar «Nombre»" (Add "Name") appears, which creates the Player, seats them and clears the search. If the name already exists, the existing one is offered.
+  - When the table is full, the Players not seated and "Agregar" are disabled, with a footer "La mesa está llena. Sacá a alguien para sumar a otro."
+  - **Empty states:** with no saved Players, "Todavía no hay jugadores"; with no matches, the system search state. Because seated Players stay listed (checked), the "everyone is already in the Match" and "<Nombre> ya está en la mesa" states of #38 no longer occur in the picker (`PlayerPickerOptions` still produces them when given excluded Players).
+- **Generala and individual Burako:** the order is the Turn order, dragged or drawn with "Sortear" (see the roster above).
 - **Burako:**
-  - A segmented control picks **"Individual"** or **"Parejas"** (Pairs). In Pairs there are two blocks of two spots, and Players are swapped by dragging.
+  - A segmented control picks **"Individual"** or **"Parejas"** (Pairs). In Pairs there are two blocks of two spots ("Pareja 1" and "Pareja 2"): a tap on a chip seats the Player in the first free spot, and dragging moves or swaps Players between pairs.
   - When switching modes, the chosen Players are kept: pairs are formed as 1 and 2 against 3 and 4.
-- **Truco:** the two Team names and "Agregar Jugadores" (Add Players) as a secondary action.
+- **Truco:** the two Team names and "Agregar Jugadores" (Add Players) as a secondary action, which opens the roster with one block per Team (up to 3 Players each). A tap seats the Player in the Team with fewer Players (the first one on a tie), and dragging moves them between Teams.
 - **Minimums to Start:**
   - **Truco:** always possible.
   - **Generala:** 2 Players.
   - **Burako:** 2 Players in individual, or all 4 spots filled in Pairs.
+- A "Reglas" (Rules) button in the trailing toolbar opens the rules sheet ([§5.7](#57-rules-sheet)), without a Variant highlighted.
 
 ### 5.3 Match screen
 
@@ -242,7 +255,7 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
 - **Navigation:**
   - **"Inicio"** (Home) at the top left leaves without confirmation, and the Match stays In progress.
   - **At the top right:** Undo and a "⋯" menu.
-  - **The "⋯" menu** has the details (Variant and Participants), the editing of the Variant and of Team names (see [§6.4](#64-mid-match-changes)) and, in Generala and Burako, "Terminar partida" (End match).
+  - **The "⋯" menu** has the details (Variant and Participants), "Reglas" (Rules, see [§5.7](#57-rules-sheet)), the editing of the Variant and of Team names (see [§6.4](#64-mid-match-changes)) and, in Generala and Burako, "Terminar partida" (End match).
   - **Truco:** "Terminar partida" is isolated at the bottom.
 - **Truco:** tapping a Team's column or its +1 button adds a point. The − is on the side.
 - **Generala:** tapping a cell opens a native sheet with the category's possible values, the served option (if it applies) and "Tachar" (Scratch). An already scored cell opens the same sheet, to change the value, Scratch it or clear it.
@@ -286,6 +299,15 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
 - There is no Player profile and there are no counters.
 - **Empty:** "Acá va a estar la barra" (The crew will be here), with the button "Agregar jugador" (Add player).
 
+### 5.7 Rules sheet
+
+- One native sheet for all Games, titled "Reglas de <Game>", with "Listo" (Done) to close. Opened from the Match "⋯" menu ("Reglas") and from the New Match screen.
+- A segmented control with two tabs, each one or two screens of sections with headings:
+  - **"Cómo se juega"** (How it is played): the Argentine rules in table vocabulary (servida, tachar, malas y buenas, envido, flor, muerto, canasta limpia/sucia). Generala includes the points table (armada and servida).
+  - **"Cómo se anota"** (How it is scored): what Porotos does and does not do, taken from [§4](#4-rules-per-game) (a scorekeeper, not a referee). For example: Truco calls are added by hand, Burako tiles are not counted one by one and going out is not validated, the Generala Turn is a guide.
+- When opened from a Match, a highlighted note at the top states that Match's Variant ("En esta partida, la Generala servida gana", "A 3000, el muerto suma y resta", "En esta partida se juega a 30…").
+- The text is static content per Game (`RulesContent`). System fonts with Dynamic Type; headings are VoiceOver headers and each table row is read as one element ("Escalera: Armada 20, Servida 25").
+
 ## 6. Edge cases
 
 ### 6.1 Correcting
@@ -316,7 +338,8 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
   - a Target score equal to or lower than some Burako total;
   - turning on "Generala servida gana" if a Served Generala has already happened.
 - **Team names:** edited from "⋯", with the rules of [§3.3](#33-player-and-team).
-- **Participants:** fixed once the Match has started, including the Generala Turn order.
+- **Participants:** the Participants themselves are fixed once the Match has started.
+- **Player order:** in Generala and individual Burako (not Truco or Burako in pairs), "Cambiar el orden" in "⋯" opens a sheet with the Players to drag (always-visible handles) and "Sortear". It is only available while the Match is In progress. Whole columns move with their Entries and totals. The Generala Turn does not jump: whoever was rolling keeps rolling, and the Turn follows the new order from there. The sheet says so ("Los puntos se mueven con cada jugador. Sigue tirando Fer."). Undo reverts the reorder, and the History shows the final order (see [ADR 0002](adr/0002-reordering-is-a-change-in-the-log.md)).
 - **Players:** can be renamed or deleted at any time (see [§3.3](#33-player-and-team) and [§5.6](#56-players)).
 
 ### 6.5 Closing the app

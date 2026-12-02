@@ -136,6 +136,10 @@ struct ContrastTokenTests {
         pairs.append(pair("Generala end on feltDark (cell sheet)", W.end, W.feltDark, small))
         pairs.append(pair("Generala Turn badge (feltDark on brass)", W.feltDark, W.brass, small))
         pairs.append(pair("Generala Rematch label (feltDark on brass)", W.feltDark, W.brass, small))
+        pairs.append(pair("Generala die pip on ivory (Home art)", W.diePip, W.dieIvory, small))
+        for (name, felt) in felts {
+            pairs.append(pair("Generala ivory die on \(name) (Home art)", W.dieIvory, felt, large))
+        }
         return pairs
     }()
 
@@ -189,6 +193,33 @@ struct ContrastTokenTests {
         return pairs
     }
 
+    /// The roster: seated chips and the badge on top of them, over the system backgrounds.
+    private static func roster(_ style: UIUserInterfaceStyle) -> [Pair] {
+        let name = style == .dark ? "dark" : "light"
+        let brand = RGB(Color.brand, style: style)
+        var pairs: [Pair] = []
+        for (backgroundName, background) in [
+            ("secondarySystemGroupedBackground", UIColor.secondarySystemGroupedBackground),
+            ("systemBackground", UIColor.systemBackground),
+        ] {
+            let resolved = RGB(Color(background), style: style)
+            // A seated chip: the brand tint at 14% over the background, under the primary label.
+            let chip = brand.over(resolved, opacity: 0.14)
+            pairs.append(Pair(name: "Roster seated chip label on \(backgroundName) (\(name))", foreground: RGB(Color.primary, style: style), background: chip, minimum: small))
+            pairs.append(Pair(name: "Roster seated chip border on \(backgroundName) (\(name))", foreground: brand, background: resolved, minimum: large))
+            pairs.append(Pair(name: "Roster New chip label on \(backgroundName) (\(name))", foreground: brand, background: resolved, minimum: small))
+        }
+        pairs.append(Pair(
+            name: "Roster turn badge (onBrand on brandFill) (\(name))",
+            foreground: RGB(Color.onBrand, style: style),
+            background: RGB(Color.brandFill, style: style),
+            minimum: small
+        ))
+        return pairs
+    }
+
+    static let rosterLight = roster(.light)
+    static let rosterDark = roster(.dark)
     static let shellLight = shell(.light)
     static let shellDark = shell(.dark)
 
@@ -204,11 +235,73 @@ struct ContrastTokenTests {
         #expect(pair.ratio >= pair.minimum, "\(pair.name): \(pair.ratio)")
     }
 
+    @Test(arguments: rosterLight) func rosterLightPairsPass(pair: Pair) {
+        #expect(pair.ratio >= pair.minimum, "\(pair.name): \(pair.ratio)")
+    }
+
+    @Test(arguments: rosterDark) func rosterDarkPairsPass(pair: Pair) {
+        #expect(pair.ratio >= pair.minimum, "\(pair.name): \(pair.ratio)")
+    }
+
     @Test(arguments: shellLight) func shellLightPairsPass(pair: Pair) {
         #expect(pair.ratio >= pair.minimum, "\(pair.name): \(pair.ratio)")
     }
 
     @Test(arguments: shellDark) func shellDarkPairsPass(pair: Pair) {
         #expect(pair.ratio >= pair.minimum, "\(pair.name): \(pair.ratio)")
+    }
+}
+
+/// The three Game titles share one cap height (`GameTitle`), so they sit at the same optical height.
+struct GameTitleTests {
+    @Test func displayFontsAreInstalled() {
+        for kind in GameKind.allCases {
+            #expect(UIFont(name: kind.displayFont.rawValue, size: 20) != nil, "\(kind)")
+        }
+    }
+
+    @Test func titlesHaveTheSameCapHeight() {
+        for kind in GameKind.allCases {
+            let metrics = kind.displayFont.capMetrics(capHeight: 22)
+            let font = UIFont(name: kind.displayFont.rawValue, size: metrics.size)!
+            #expect(abs(font.capHeight - 22) < 0.01, "\(kind)")
+        }
+    }
+}
+
+/// The In progress summary leads with the leader and the Turn when there are many Players.
+struct InProgressSummaryTests {
+    @Test @MainActor func sixLongNamesLeadWithTheLeaderAndTheTurn() throws {
+        let container = try Store.container(inMemory: true)
+        let people = (1...6).map { Player(name: String(repeating: "\($0)", count: PlayerName.maxLength)) }
+        people.forEach { container.mainContext.insert($0) }
+        let match = try Match.create(Generala.self, variant: .standard, participants: people.map { .player($0) }, in: container.mainContext)
+        try match.modify(Generala.self) { Generala.place(.points(30), in: .fullHouse, of: 0, log: &$0) }
+        let summary = InProgressSummary(match: match)
+        #expect(summary.headline == "Lidera \(people[0].name) · 30")
+        #expect(summary.turn == "Tira \(people[1].name)")
+        #expect(summary.allScores?.contains(people[5].name) == true)
+        // Not shown, but VoiceOver hears everybody.
+        #expect(summary.spokenLabel(game: "Generala").contains(people[5].name))
+    }
+
+    @Test @MainActor func twoParticipantsShowBothScoresAndNoTurnForTruco() throws {
+        let container = try Store.container(inMemory: true)
+        let match = try Match.create(Truco.self, variant: .to30, participants: Truco.initialParticipants, in: container.mainContext)
+        try match.modify(Truco.self) { $0.add(.init(team: 0, points: 4)) }
+        let summary = InProgressSummary(match: match)
+        #expect(summary.headline == "Nosotros 4 · Ellos 0")
+        #expect(summary.turn == nil)
+        #expect(summary.spokenLabel(game: "Truco") == "Truco, Nosotros 4 · Ellos 0")
+    }
+
+    @Test func headlinesOfALargerMatch() {
+        let names = ["Ana", "Beto", "Cami", "Dani"]
+        #expect(InProgressSummary.headline(names: names, scores: [0, 0, 0, 0]) == "Recién empieza")
+        #expect(InProgressSummary.headline(names: names, scores: [30, 0, 20, 0]) == "Lidera Ana · 30")
+        #expect(InProgressSummary.headline(names: names, scores: [-10, -50, -20, -30]) == "Lidera Ana · -10")
+        #expect(InProgressSummary.headline(names: names, scores: [30, 30, 20, 0]) == "Empatan Ana y Beto · 30")
+        #expect(InProgressSummary.headline(names: names, scores: [30, 30, 30, 0]) == "Empatan 3 jugadores · 30")
+        #expect(InProgressSummary.headline(names: names, scores: [30, 30, 30, 30]) == "Empate en 30")
     }
 }

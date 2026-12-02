@@ -11,6 +11,19 @@ struct PlayerPickerOptions {
     /// nothing is typed or the name is taken (then the existing Player is offered instead,
     /// unless they are already in the Match).
     var nameToAdd: String?
+    /// Why the list is empty, when it is and there is nothing to add (#38). `nil` otherwise.
+    var emptyState: EmptyState?
+
+    enum EmptyState: Equatable {
+        /// No saved Players at all: the first time.
+        case noPlayers
+        /// Every saved Player is already in the Match (and nothing is typed).
+        case everyoneSeated
+        /// The typed name belongs to a Player who is already in the Match.
+        case alreadySeated(String)
+        /// Nothing saved matches what is typed.
+        case noMatches
+    }
 
     /// - Parameter players: every Player, most recently played first.
     init(players: [Player], query: String, excluded: Set<PersistentIdentifier>) {
@@ -20,6 +33,12 @@ struct PlayerPickerOptions {
 
         self.players = found
         self.nameToAdd = nil
+        self.emptyState = nil
+        defer {
+            if self.players.isEmpty && self.nameToAdd == nil {
+                self.emptyState = Self.reason(everyone: players, cleanedQuery: cleaned, excluded: excluded)
+            }
+        }
         guard !cleaned.isEmpty else { return }
         if let exact = players.first(where: { PlayerName.isSame($0.name, cleaned) }) {
             if !excluded.contains(exact.persistentModelID) {
@@ -29,24 +48,53 @@ struct PlayerPickerOptions {
             self.nameToAdd = cleaned
         }
     }
+
+    private static func reason(everyone: [Player], cleanedQuery: String, excluded: Set<PersistentIdentifier>) -> EmptyState {
+        if everyone.isEmpty { return .noPlayers }
+        if cleanedQuery.isEmpty { return .everyoneSeated }
+        if let exact = everyone.first(where: { PlayerName.isSame($0.name, cleanedQuery) }),
+           excluded.contains(exact.persistentModelID) {
+            return .alreadySeated(exact.name)
+        }
+        return .noMatches
+    }
 }
 
-/// The reusable Player picker for the New Match screen (SPEC §5.2): search, most recently
-/// played first, "Agregar «Nombre»", and those already chosen hidden. It is shown in a sheet
-/// and closes on picking.
+/// How a Player's seat reads aloud, for the chips and the picker rows: "en la mesa, turno 2".
+enum SeatDescription {
+    /// - Parameters:
+    ///   - seated: whether the Player is at the table.
+    ///   - turn: the Turn number, when the table is a list.
+    ///   - blockTitle: the Team or pair, when the table has blocks.
+    ///   - full: whether the table has no room left.
+    static func value(seated: Bool, turn: Int?, blockTitle: String?, full: Bool) -> String {
+        if seated {
+            if let turn { return "en la mesa, turno \(turn)" }
+            if let blockTitle { return "en la mesa, \(blockTitle)" }
+            return "en la mesa"
+        }
+        return full ? "no está en la mesa, la mesa está llena" : "no está en la mesa"
+    }
+}
+
+/// The reusable Player picker (SPEC §5.2): search, most recently played first, "Agregar
+/// «Nombre»". It edits the table in place and stays open to pick several Players: a tap seats
+/// or unseats, "Agregar" creates and seats, and "Listo" closes it.
 struct PlayerPicker: View {
-    /// The Players already in the Match.
-    var excluded: Set<PersistentIdentifier> = []
-    var onPick: (Player) -> Void
+    /// The table the New Match screen is building.
+    @Binding var lineup: Lineup<Player>
+    /// The name of a block, when the table has several (Teams, pairs).
+    var blockTitle: (Int) -> String = { _ in "" }
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query private var allPlayers: [Player]
     @State private var query = ""
 
+    /// Seated Players stay in the list (checked), so nobody is excluded.
     private var options: PlayerPickerOptions {
         let ordered = (try? Player.byMostRecentlyPlayed(in: context)) ?? allPlayers
-        return PlayerPickerOptions(players: ordered, query: query, excluded: excluded)
+        return PlayerPickerOptions(players: ordered, query: query, excluded: [])
     }
 
     var body: some View {
@@ -58,18 +106,25 @@ struct PlayerPicker: View {
                         add(name)
                     } label: {
                         Label("Agregar «\(name)»", systemImage: "plus.circle.fill")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
+                    .disabled(lineup.isFull)
                 }
 
                 ForEach(options.players) { player in
-                    Button {
-                        pick(player)
-                    } label: {
-                        Text(player.name)
-                            .foregroundStyle(Color.primary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
+                    row(player)
+                }
+
+                if lineup.isFull, !options.players.isEmpty || options.nameToAdd != nil {
+                    Section {} footer: {
+                        Text("La mesa está llena. Sacá a alguien para sumar a otro.")
                     }
+                }
+            }
+            .overlay {
+                if let state = options.emptyState {
+                    emptyView(state)
                 }
             }
             .searchable(
@@ -87,50 +142,103 @@ struct PlayerPicker: View {
                 if let name = options.nameToAdd {
                     add(name)
                 } else if let first = options.players.first, PlayerName.isSame(first.name, query) {
-                    pick(first)
+                    withAnimation(.snappy) { lineup.toggle(first) }
                 }
             }
-            .navigationTitle("Elegir jugador")
+            .navigationTitle("Elegir jugadores")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Listo") { dismiss() }
+                        .fontWeight(.semibold)
                 }
             }
         }
     }
 
+    private func row(_ player: Player) -> some View {
+        let position = lineup.position(of: player)
+        let turn = lineup.turn(of: player)
+        let seated = position != nil
+        let blocked = !seated && lineup.isFull
+        return Button {
+            withAnimation(.snappy) { lineup.toggle(player) }
+        } label: {
+            HStack(spacing: 12) {
+                PlayerAvatar(name: player.name)
+                Text(player.name)
+                    .foregroundStyle(Color.primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if seated {
+                    SeatBadge(turn: turn)
+                }
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .disabled(blocked)
+        .accessibilityLabel(player.name)
+        .accessibilityValue(SeatDescription.value(
+            seated: seated, turn: turn, blockTitle: position.map { blockTitle($0.block) }, full: lineup.isFull
+        ))
+        .accessibilityAddTraits(seated ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private func emptyView(_ state: PlayerPickerOptions.EmptyState) -> some View {
+        switch state {
+        case .noPlayers:
+            ContentUnavailableView(
+                "Todavía no hay jugadores",
+                systemImage: "person.badge.plus",
+                description: Text("Escribí un nombre para agregar al primero.")
+            )
+        case .everyoneSeated:
+            ContentUnavailableView(
+                "Ya están todos en la mesa",
+                systemImage: "person.3.fill",
+                description: Text("Escribí un nombre para agregar a alguien nuevo.")
+            )
+        case .alreadySeated(let name):
+            ContentUnavailableView(
+                "\(name) ya está en la mesa",
+                systemImage: "person.fill.checkmark",
+                description: Text("Escribí otro nombre para agregar a alguien nuevo.")
+            )
+        case .noMatches:
+            ContentUnavailableView.search(text: query)
+        }
+    }
+
+    /// Creates the Player, seats them and clears the search for the next one.
     private func add(_ name: String) {
+        guard !lineup.isFull else { return }
         do {
-            pick(try Player.add(named: name, in: context))
+            let player = try Player.add(named: name, in: context)
+            withAnimation(.snappy) { _ = lineup.seat(player) }
+            query = ""
         } catch {
             assertionFailure("Could not add the Player: \(error)")
         }
-    }
-
-    private func pick(_ player: Player) {
-        onPick(player)
-        dismiss()
     }
 }
 
 /// A stand-in for the New Match screen, to try the picker in isolation.
 private struct PlayerPickerPreview: View {
-    @State private var chosen: [Player] = []
+    @State private var lineup = Lineup<Player>.list([], capacity: 6)
     @State private var picking = false
 
     var body: some View {
         NavigationStack {
             List {
-                Section("Elegidos") {
-                    ForEach(chosen) { Text($0.name) }
-                        .onDelete { chosen.remove(atOffsets: $0) }
+                Section("En la mesa") {
+                    ForEach(lineup.all) { Text($0.name) }
                 }
-                Button("Agregar jugador") { picking = true }
+                Button("Ver todos") { picking = true }
             }
             .navigationTitle("Nueva partida")
             .sheet(isPresented: $picking) {
-                PlayerPicker(excluded: Set(chosen.map(\.persistentModelID))) { chosen.append($0) }
+                PlayerPicker(lineup: $lineup)
             }
         }
     }
