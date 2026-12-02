@@ -101,17 +101,18 @@ struct InProgressList: View {
     }
 }
 
-/// What an In progress row says about a Match, in the order it matters: who is in the lead,
-/// whose Turn it is and, when the list is long, everybody's score. With more than two
-/// Participants the leader leads, so a long list (6 Players with 20-letter names) never has
-/// to be read in full to know where the Match stands.
+/// What an In progress row says about a Match. With one or two Participants, every score.
+/// With more, only who leads and, in Generala, whose Turn it is: 6 Players with 20-letter
+/// names would otherwise make the row nine lines tall. VoiceOver still hears every score.
 struct InProgressSummary: Equatable {
-    /// The headline: the scores of 1 or 2 Participants, or the leader of a larger Match.
+    /// The headline: the scores of 1 or 2 Participants, or the state of a larger Match
+    /// ("Lidera Ana · 120", "Empatan Ana y Beto · 30", "Empate en 30", "Recién empieza").
     var headline: String
     /// "Tira Fer", when the Game has Turns and someone is still to roll.
     var turn: String?
-    /// Everybody's score, only when the headline names the leader alone.
-    var scores: String?
+    /// Everybody's score, "Ana 30 · Beto 20 · ...". Not shown when there are more than two
+    /// Participants; the row's VoiceOver label includes it.
+    var allScores: String?
 
     init(match: Match) {
         let names = match.orderedParticipants.map(\.name)
@@ -121,17 +122,11 @@ struct InProgressSummary: Equatable {
             headline = names.joined(separator: " · ")
             return
         }
-        let all = zip(names, outcome.scores).map { "\($0) \($1)" }.joined(separator: " · ")
-        let leaders = Outcome.leaders(outcome.scores)
-        if names.count <= 2 || (outcome.scores.max() ?? 0) == 0 || leaders.count == names.count {
-            headline = all
+        allScores = zip(names, outcome.scores).map { "\($0) \($1)" }.joined(separator: " · ")
+        if names.count <= 2 {
+            headline = allScores ?? ""
         } else {
-            let leaderNames = leaders.map { names[$0] }
-            let listed = leaderNames.count == 1
-                ? leaderNames[0]
-                : leaderNames.dropLast().joined(separator: ", ") + " y " + leaderNames[leaderNames.count - 1]
-            headline = "\(leaders.count == 1 ? "Lidera" : "Lideran") \(listed) · \(outcome.scores[leaders[0]])"
-            scores = all
+            headline = Self.headline(names: names, scores: outcome.scores)
         }
         if match.kind == .generala,
            let log = try? match.log(Generala.self),
@@ -139,6 +134,29 @@ struct InProgressSummary: Equatable {
            names.indices.contains(index) {
             turn = "Tira \(names[index])"
         }
+    }
+
+    /// The headline of a Match with more than two Participants.
+    static func headline(names: [String], scores: [Int]) -> String {
+        let top = scores.max() ?? 0
+        let leaders = Outcome.leaders(scores)
+        guard scores.contains(where: { $0 != 0 }) else { return "Recién empieza" }
+        switch leaders.count {
+        case 1:
+            return "Lidera \(names[leaders[0]]) · \(top)"
+        case names.count:
+            return "Empate en \(top)"
+        case 2:
+            return "Empatan \(names[leaders[0]]) y \(names[leaders[1]]) · \(top)"
+        default:
+            return "Empatan \(leaders.count) jugadores · \(top)"
+        }
+    }
+
+    /// What VoiceOver reads for the row, with every score even when they are not shown.
+    func spokenLabel(game: String) -> String {
+        [game, headline, turn, headline == allScores ? nil : allScores]
+            .compactMap { $0 }.joined(separator: ", ")
     }
 }
 
@@ -175,11 +193,6 @@ struct InProgressRow: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.brand)
                     }
-                    if let scores = summary.scores {
-                        Text(scores)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -195,8 +208,10 @@ struct InProgressRow: View {
         }
         .contentShape(Rectangle())
         .onTapGesture(perform: onContinue)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(summary.spokenLabel(game: match.kind.displayName))
         .accessibilityAction(named: "Seguir", onContinue)
+        .accessibilityAddTraits(.isButton)
     }
 }
 

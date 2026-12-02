@@ -107,9 +107,7 @@ struct PlayerRoster: View {
         }
         .onAppear { recents = (try? Match.recentLineups(kind, in: context)) ?? [] }
         .sheet(isPresented: $showsAll) {
-            PlayerPicker(excluded: seatedIDs) { player in
-                withAnimation { _ = lineup.seat(player) }
-            }
+            PlayerPicker(lineup: $lineup, blockTitle: title)
         }
     }
 
@@ -281,7 +279,7 @@ struct PlayerRoster: View {
                     .foregroundStyle(Color.primary)
                     .lineLimit(2)
                 if seated {
-                    seatBadge(turn: turn)
+                    SeatBadge(turn: turn)
                 }
             }
             .padding(.leading, 8)
@@ -294,31 +292,10 @@ struct PlayerRoster: View {
         .buttonStyle(.plain)
         .disabled(blocked)
         .accessibilityLabel(player.name)
-        .accessibilityValue(chipValue(seated: seated, turn: turn, block: position?.block, blocked: blocked))
+        .accessibilityValue(SeatDescription.value(
+            seated: seated, turn: turn, blockTitle: position.map { title($0.block) }, full: lineup.isFull
+        ))
         .accessibilityHint(seated ? "Tocá para sacarlo de la mesa" : "Tocá para sentarlo en la mesa")
-    }
-
-    private func chipValue(seated: Bool, turn: Int?, block: Int?, blocked: Bool) -> String {
-        if let turn { return "en la mesa, turno \(turn)" }
-        if let block { return "en la mesa, \(title(block))" }
-        return blocked ? "no está en la mesa, la mesa está llena" : "no está en la mesa"
-    }
-
-    @ViewBuilder
-    private func seatBadge(turn: Int?) -> some View {
-        Group {
-            if let turn {
-                Text("\(turn)")
-                    .font(.footnote.weight(.bold).monospacedDigit())
-            } else {
-                Image(systemName: "checkmark")
-                    .font(.footnote.weight(.bold))
-            }
-        }
-        .foregroundStyle(Color.onBrand)
-        .frame(minWidth: 22, minHeight: 22)
-        .background(Color.brandFill, in: Circle())
-        .accessibilityHidden(true)
     }
 
     private var newChip: some View {
