@@ -81,17 +81,38 @@ enum RulesContent {
         Section(
             heading: "La idea",
             paragraphs: [
-                "Se juega con la baraja española de 40 cartas, de a dos equipos. En cada mano se reparten tres cartas por jugador y se gana al mejor de tres bazas.",
-                "Gana la partida el primer equipo que llega a 15 o a 30 puntos.",
+                "Se juega con la baraja española de 40 cartas (sin 8 ni 9), de a dos jugadores o de a dos parejas. En cada mano se reparten tres cartas a cada uno y se juega al mejor de tres bazas.",
+                "Gana el primer equipo que llega a 15 o a 30 puntos, lo que se acuerde antes de empezar.",
             ]
         ),
         Section(
-            heading: "Los cantos",
+            heading: "Las cartas que matan",
+            paragraphs: [
+                "De mayor a menor: el 1 de espadas, el 1 de bastos, el 7 de espadas y el 7 de oros (las bravas); después los 3, los 2, los 1 de copas y de oros, los 12, 11 y 10, los 7 de copas y de bastos, y por último los 6, 5 y 4.",
+                "Si se empata la primera baza, define la segunda; si se empatan las tres, gana el mano.",
+            ]
+        ),
+        Section(
+            heading: "Truco, retruco y vale cuatro",
             bullets: [
-                "Truco: la mano vale 2 puntos. Se puede subir con retruco (3) y vale cuatro (4).",
-                "Envido: se juega aparte con las cartas del mismo palo. Vale 2, o 3 si es real envido. La falta envido vale lo que le falta al que va ganando para terminar.",
-                "Flor: si tenés tres cartas del mismo palo, cantás flor y sumás 3.",
-                "Se puede decir «quiero», «no quiero» o subir la apuesta.",
+                "Sin cantos, la mano vale 1 punto.",
+                "Truco: vale 2. Se puede subir con retruco (3) y vale cuatro (4).",
+                "Si no se quiere, el que cantó se lleva el valor del canto anterior: 1 por el truco, 2 por el retruco, 3 por el vale cuatro.",
+            ]
+        ),
+        Section(
+            heading: "Envido",
+            bullets: [
+                "Se canta antes de tirar la primera carta. Envido vale 2 y real envido, 3. Se pueden juntar (envido y envido, envido y real envido…).",
+                "Falta envido: vale lo que le falta al que va ganando para terminar. Cada mesa lo arregla a su manera, conviene acordarlo antes.",
+                "Si no se quiere, el que cantó se lleva 1 punto (o lo que ya estaba cantado).",
+                "El tanto: con dos cartas del mismo palo, sumás sus valores más 20. Las figuras (10, 11 y 12) valen 0. Sin dos del mismo palo, vale la carta más alta. El máximo es 33. Si hay empate, gana el mano.",
+            ]
+        ),
+        Section(
+            heading: "Flor",
+            paragraphs: [
+                "Solo se juega si la mesa lo acuerda antes. Con tres cartas del mismo palo cantás flor y sumás 3 puntos. La flor anula el envido. Si los dos tienen flor, se puede subir con contraflor (6).",
             ]
         ),
         Section(
@@ -128,14 +149,14 @@ enum RulesContent {
         Section(
             heading: "La idea",
             paragraphs: [
-                "Se juega con cinco dados y un cubilete. En tu turno tirás hasta tres veces, guardando los dados que te sirven, y anotás el resultado en una categoría de la planilla.",
+                "Se juega con cinco dados y un cubilete. En tu turno tirás hasta tres veces: después de cada tiro apartás los dados que te sirven y volvés a tirar el resto. Al final anotás el resultado en una categoría de la planilla.",
                 "Cada categoría se usa una sola vez. Si no te sirve ninguna, tachás una y anotás 0.",
             ]
         ),
         Section(
             heading: "Armada y servida",
             paragraphs: [
-                "Una jugada es armada si la lograste en el segundo o tercer tiro, y servida si salió en el primero. La servida vale 5 puntos más.",
+                "Una jugada es armada si la lograste en el segundo o tercer tiro, y servida si salió en el primero, con los cinco dados. La servida vale 5 puntos más.",
             ]
         ),
         Section(
@@ -145,10 +166,23 @@ enum RulesContent {
         Section(
             heading: "Las categorías",
             bullets: [
-                "Del 1 al 6: sumás los dados de esa cara, de una a cinco veces el número.",
-                "Escalera, full y póker: 20, 30 y 40 si la armás; 5 más si sale servida.",
-                "Generala: cinco dados iguales. Servida, gana la partida.",
-                "Generala doble: otra generala, pero solo si ya tenías la primera con puntos.",
+                "Del 1 al 6: sumás solo los dados de esa cara (tres 4 valen 12).",
+                "Escalera: cinco dados seguidos, 1-2-3-4-5 o 2-3-4-5-6. En muchas mesas también vale 3-4-5-6-1.",
+                "Full: tres dados iguales y dos iguales entre sí. Póker: cuatro iguales.",
+                "Generala: cinco dados iguales.",
+                "Generala doble: otra generala, solo si ya tenías la primera. No todas las planillas la traen.",
+            ]
+        ),
+        Section(
+            heading: "Generala servida",
+            paragraphs: [
+                "Si te sale generala en el primer tiro, en la mayoría de las mesas ganás la partida en el acto. Otras mesas la anotan como una generala más y siguen jugando.",
+            ]
+        ),
+        Section(
+            heading: "Al final",
+            paragraphs: [
+                "Cuando todos llenaron la planilla, se suma y gana el total más alto.",
             ]
         ),
     ]
@@ -190,27 +224,38 @@ enum RulesContent {
         Section(
             heading: "La idea",
             paragraphs: [
-                "Se juega con fichas numeradas y comodines, de 2 a 4 jugadores, o en 2 parejas. Cada uno arma juegos sobre la mesa: escaleras del mismo color o grupos del mismo número.",
+                "Se juega con 106 fichas: dos de cada número del 1 al 13 en cuatro colores, y dos comodines. De a cuatro en dos parejas, aunque también se juega de a dos. Cada uno arranca con 11 fichas y arma juegos sobre la mesa: escaleras del mismo color (de tres o más) o piernas del mismo número en cualquier color (de tres o más).",
+                "En tu turno robás del mazo o levantás el pozo, bajás lo que podés y dejás una ficha en el pozo.",
                 "Gana quien primero llega a la meta, casi siempre 3000 puntos.",
+            ]
+        ),
+        Section(
+            heading: "Comodines",
+            paragraphs: [
+                "El comodín y el 2 reemplazan a cualquier ficha, pero cada juego lleva uno solo. El 1 va al principio de la escalera o después del 13.",
             ]
         ),
         Section(
             heading: "Canastas",
             bullets: [
                 "Una canasta es un juego de 7 fichas o más.",
-                "Limpia: sin comodines. Suma 200.",
-                "Sucia: con comodín. Suma 100.",
+                "Limpia (o pura): sin comodines. Suma 200.",
+                "Sucia (o impura): con comodín. Suma 100.",
             ]
         ),
         Section(
             heading: "El muerto y cerrar",
             bullets: [
-                "El muerto es el pozo de fichas aparte que se levanta cuando te quedás sin fichas. Según cómo se arregle, tomarlo suma y no tomarlo resta.",
-                "Cerrar es quedarte sin fichas en la mano al terminar la mano. Suma 100.",
+                "El muerto son 11 fichas aparte, una pila por pareja. Lo levantás cuando te quedás sin fichas, y seguís jugando con ellas.",
+                "Si nunca levantaste el muerto, restás 100. Según cómo se arregle la mesa, levantarlo puede sumar 100.",
+                "Cerrar es quedarte sin fichas. Hace falta haber levantado el muerto y tener al menos una canasta. Suma 100.",
             ]
         ),
         Section(
             heading: "Valores de las fichas",
+            paragraphs: [
+                "Las fichas que bajás suman y las que te quedan en la mano restan.",
+            ],
             table: Table(
                 headers: ["Ficha", "Puntos"],
                 rows: [
