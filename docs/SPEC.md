@@ -177,13 +177,22 @@ The app is a **scorekeeper, not a referee**: it enforces only the rules named he
   |---|---|---|
   | Clean canastas | stepper | × 200 |
   | Dirty canastas | stepper | × 100 |
-  | Tiles melded | number added up by hand | adds |
-  | Tiles in hand | number added up by hand | subtracts |
+  | Tiles melded | number, typed or counted with the camera | adds |
+  | Tiles in hand | number, typed or counted with the camera | subtracts |
   | Cerró (Went out) | switch | +100. At most one Participant per Hand marks it, or none |
   | Tomó el muerto (Took the Muerto) | switch | according to the Variant's Muerto option |
 
   - In pairs, a single Tiles melded number and a single Tiles in hand number are entered per Team (the sum of the two partners).
-  - Next to the tile fields the values are shown as a help: joker 50, 2 = 20, 1 = 15, 8 to 13 = 10 and 3 to 7 = 5. The app does not count tile by tile.
+  - Next to the tile fields the values are shown as a help: joker 50, 2 = 20, 1 = 15, 8 to 13 = 10 and 3 to 7 = 5.
+  - **Counting tiles with the camera** (decided 2026-12-02, [issue #50](https://github.com/facundocapua/scores-app/issues/50), [ADR 0003](adr/0003-on-device-tile-recognition-with-vision.md)):
+    - Each tile field has a camera button, in individual and in pairs (in pairs, the partners' tiles together). It only counts tile values: canastas, the Muerto and Went out stay as they are. Manual entry always works.
+    - **Camera:** live preview with each detected tile marked and a running count, a torch button (with a hint to use it in low light) and "Contar", which freezes the frame. Live camera only, no photo library.
+    - **Recognition** is on device and offline, with Apple Vision. A tile is an object with a number. Anything that looks like a tile but has no number is a joker. Points depend only on the number, never on the color. A 6 or a 9 is told apart by the underline and by the orientation of its neighbors in the same meld; when that is not enough, the app asks.
+    - **Review (mandatory):** the frozen frame with tappable markers and one row per group (Comodín 50, 2, 1, 8 a 13, 3 a 7) with a stepper, and the total. Doubtful tiles ("¿6 o 9?", "¿Es una ficha?") are highlighted and block the total until the user decides. "Agregar otra toma" adds more shots to the same field; confirming replaces the field's value.
+    - **Privacy:** the frame lives only in memory and is discarded. Nothing goes to the camera roll or the Match.
+    - **No camera permission:** the button explains how to enable it in Settings and offers to open them. Where there is no camera (the simulator) the button is disabled.
+    - **"Modo prueba del contador"** (temporary, to measure the recognition): a switch in "Acerca de Porotos", off by default. When on, the review shows what was read on each tile, a per-shot log of detected against corrected counts can be copied ("Copiar resultados") and the shots are saved in an app folder (never the camera roll) that can be shared with the share sheet. When off, nothing is saved.
+    - **Decision gate:** the owner takes about 20 varied shots. If Vision gets about 95% of tiles right in good light, keep it; otherwise train a small Create ML detector (follow-up issue).
   - **Hand result:** clean × 200 + dirty × 100 + Tiles melded − Tiles in hand + Went out + Muerto.
   - **No rule validation:** for example, it lets you mark Went out without canastas. Negative totals are allowed.
 - **End:** when a Hand ends in which some Participant reached the Target score or went past it, the highest total wins. If there is a tie at the top, the Match continues and another Hand is played to break the tie.
@@ -374,6 +383,7 @@ Details in the "Accessibility and use at the table" section of `DESIGN.md`.
   - Cells are read as "Ana, Full, 30, servido" (Ana, Full house, 30, served).
   - Totals in tiles are read as a number ("1.240, faltan 1.760", 1,240, 1,760 to go).
   - The calculator uses native controls with labels.
+  - The tile counter review reads each group ("Del 8 al 13: 4 fichas, 40 puntos") and each doubt, and the group rows are adjustable.
 - **One hand:** frequent actions go in the bottom two thirds, with targets of at least 44 pt. There are no hidden gestures.
 - **Haptics:**
   - a light tap for each point or cell scored;

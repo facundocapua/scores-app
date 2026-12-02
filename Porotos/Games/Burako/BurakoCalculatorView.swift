@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftData
 import SwiftUI
 
@@ -36,10 +37,14 @@ struct BurakoCalculatorView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var draft: Burako.Draft
     @FocusState private var focused: Field?
+    @State private var counting: Field?
+    @State private var cameraDenied = false
 
-    private enum Field {
+    private enum Field: String, Identifiable {
         case melded
         case inHand
+
+        var id: String { rawValue }
     }
 
     /// What the Values hint says (SPEC §4.3).
@@ -150,6 +155,26 @@ struct BurakoCalculatorView: View {
         .environment(\.colorScheme, .dark)
         .tint(BurakoWorld.action)
         .interactiveDismissDisabled(!isReadOnly)
+        .fullScreenCover(item: $counting) { field in
+            TileCounterFlow(
+                fieldTitle: field == .melded ? "Fichas en mesa" : "Fichas en mano",
+                onConfirm: { total in
+                    // The count replaces the field's value (SPEC §4.3).
+                    if field == .melded { draft.hand.lines[participant].tilesMelded = total }
+                    else { draft.hand.lines[participant].tilesInHand = total }
+                    counting = nil
+                },
+                onClose: { counting = nil }
+            )
+        }
+        .alert("Activá la cámara", isPresented: $cameraDenied) {
+            Button("Abrir Ajustes") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }
+            Button("Ahora no", role: .cancel) {}
+        } message: {
+            Text("Para contar fichas con la cámara, habilitala en Ajustes > Porotos > Cámara. Podés seguir cargando los puntos a mano.")
+        }
     }
 
     // MARK: - Header
@@ -280,8 +305,31 @@ struct BurakoCalculatorView: View {
             .frame(maxWidth: 110)
             .focused($focused, equals: field)
             .accessibilityLabel(title)
+            Button { startCounting(field) } label: {
+                Image(systemName: "camera")
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(.borderless)
+            .disabled(!TileCameraAvailability.hasCamera)
+            .accessibilityLabel("Contar \(title.lowercased()) con la cámara")
+            .accessibilityHint(TileCameraAvailability.hasCamera ? "" : "No hay cámara disponible en este dispositivo")
         }
         .frame(minHeight: 44)
+    }
+
+    private func startCounting(_ field: Field) {
+        focused = nil
+        switch TileCameraAccess.current {
+        case .ready: counting = field
+        case .needsPermission:
+            AVCaptureDevice.requestAccess(for: .video) { granted in
+                Task { @MainActor in
+                    if granted { counting = field } else { cameraDenied = true }
+                }
+            }
+        case .denied: cameraDenied = true
+        case .noCamera: break
+        }
     }
 
     private var switchesSection: some View {

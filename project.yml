@@ -39,6 +39,7 @@ targets:
       path: Porotos/App/Info.plist
       properties:
         CFBundleDevelopmentRegion: es
+        NSCameraUsageDescription: Porotos usa la cámara para contar los puntos de tus fichas de Burako. La imagen no se guarda ni sale de tu teléfono.
         PorotosSupportEmail: $(SUPPORT_EMAIL)
         PorotosPrivacyURL: $(PRIVACY_URL)
         PorotosSupportURL: $(SUPPORT_URL)
