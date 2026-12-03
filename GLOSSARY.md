@@ -26,6 +26,8 @@ Domain language of the board-game scorekeeper app. Terms only, no implementation
 
 **Rematch** (UI: *Revancha*): A new Match that repeats the Game, the Variant and the Participants (in the same order) of a Finished Match.
 
+**Shot** (UI: *toma*): One frozen camera frame used to count tiles in a Burako field. A field can take several; confirming replaces the field's value with the total of all its shots.
+
 ## Truco
 
 **Points** (UI: *Tantos*): A Team's points in Truco.

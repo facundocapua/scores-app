@@ -161,6 +161,13 @@ struct ContrastTokenTests {
             pairs.append(pair("Burako tile color \(index) on ivory", color, W.ivory, small))
         }
         pairs.append(pair("Burako ivory tile on ground", W.ivory, W.ground, large))
+        // Tile counter: the markers sit over a photo, on a dark halo (worst case, a white photo).
+        let halo = RGB(hex: 0x000000).over(RGB(hex: 0xFFFFFF), opacity: 0.75)
+        pairs.append(Pair(name: "Counter marker stroke (action) on halo over white", foreground: RGB(W.action), background: halo, minimum: large))
+        pairs.append(Pair(name: "Counter doubt marker (end) on halo over white", foreground: RGB(W.end), background: halo, minimum: large))
+        pairs.append(pair("Counter doubt badge (ground2 on end)", W.ground2, W.end, small))
+        pairs.append(Pair(name: "Counter doubt row border (end) on surface", foreground: RGB(W.end), background: surface, minimum: large))
+        pairs.append(Pair(name: "Counter secondary button (action) on bar over ground", foreground: RGB(W.action), background: RGB(W.ground2), minimum: small))
         return pairs
     }()
 

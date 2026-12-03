@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// "Acerca de Porotos" (SPEC §5.1): privacy policy, support, contact and version. No preferences.
+/// "Acerca de Porotos" (SPEC §5.1): privacy policy, support, contact and version. No preferences
+/// (besides the temporary test mode of the tile counter).
 struct AboutView: View {
     var info: AppInfo = .current
     @Environment(\.dismiss) private var dismiss
@@ -47,6 +48,8 @@ struct AboutView: View {
                 } footer: {
                     Text("Porotos no recopila ningún dato: todo queda en tu teléfono.")
                 }
+
+                CounterTestModeSection() // Test mode: remove after measuring the tile counter.
 
                 Section {
                     LabeledContent("Versión", value: info.versionText)
