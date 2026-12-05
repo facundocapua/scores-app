@@ -36,7 +36,7 @@ enum Truco: GameRules {
         participants.count == 2
     }
 
-    /// Scores never go below 0 or above the target. The first Team to reach it wins.
+    /// Scores never go below 0. The first Team to reach the target wins.
     static func outcome(variant: Variant, participantCount: Int, entries: [Entry]) -> Outcome {
         let scores = scores(variant: variant, participantCount: participantCount, entries: entries)
         let winners = scores.indices.filter { scores[$0] >= variant.target }
@@ -44,10 +44,12 @@ enum Truco: GameRules {
         return Outcome(scores: scores, isFinished: true, winners: winners)
     }
 
+    /// The replay doesn't depend on the target: the upper limit is enforced by `canAdd`, so a
+    /// Variant change never alters points already earned (SPEC §6.4).
     static func scores(variant: Variant, participantCount: Int, entries: [Entry]) -> [Int] {
         var scores = Array(repeating: 0, count: participantCount)
         for entry in entries where scores.indices.contains(entry.team) {
-            scores[entry.team] = min(max(scores[entry.team] + entry.points, 0), variant.target)
+            scores[entry.team] = max(scores[entry.team] + entry.points, 0)
         }
         return scores
     }

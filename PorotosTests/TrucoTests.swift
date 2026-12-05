@@ -23,11 +23,17 @@ struct TrucoRulesTests {
     }
 
     @Test func theScoreCannotBeExceeded() {
-        let outcome = Truco.outcome(variant: .to15, participantCount: 2, entries: repeated(1, 20))
-
-        #expect(outcome.scores == [0, 15])
+        #expect(Truco.outcome(variant: .to15, participantCount: 2, entries: repeated(1, 15)).scores == [0, 15])
         #expect(!Truco.canAdd(to: 15, variant: .to15))
         #expect(Truco.canAdd(to: 15, variant: .to30))
+    }
+
+    @Test func theTargetDoesNotChangeTheEarnedPoints() {
+        let entries = repeated(0, 16) + repeated(0, 2, points: -1)
+
+        #expect(Truco.scores(variant: .to30, participantCount: 2, entries: entries) == [14, 0])
+        #expect(Truco.scores(variant: .to15, participantCount: 2, entries: entries) == [14, 0])
+        #expect(!Truco.allows(.to15, participantCount: 2, entries: repeated(0, 16)))
     }
 
     @Test func subtractingStopsAtZero() {

@@ -1,4 +1,5 @@
 import AVFoundation
+import ImageIO
 import Observation
 import SwiftUI
 import VideoToolbox
@@ -17,7 +18,13 @@ private final class FrameSink: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     private var latest: CVPixelBuffer?
     private var lastAnalysis = Date.distantPast
     private var busy = false
-    var onPreview: (@Sendable ([TileFrame], Double) -> Void)?
+    private var previewHandler: (@Sendable ([TileFrame], Double) -> Void)?
+
+    /// Set from the main thread, read from the capture queue: always under the lock.
+    var onPreview: (@Sendable ([TileFrame], Double) -> Void)? {
+        get { lock.lock(); defer { lock.unlock() }; return previewHandler }
+        set { lock.lock(); previewHandler = newValue; lock.unlock() }
+    }
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard let buffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
@@ -40,10 +47,32 @@ private final class FrameSink: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         return FrozenFrame(image: image)
     }
 
-    private static func image(from buffer: CVPixelBuffer) -> CGImage? {
+    fileprivate static func image(from buffer: CVPixelBuffer) -> CGImage? {
         var image: CGImage?
         VTCreateCGImageFromCVPixelBuffer(buffer, options: nil, imageOut: &image)
         return image
+    }
+}
+
+/// Takes one still and hands back its pixels, upright, as a CGImage.
+private final class StillCapture: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Sendable {
+    private let continuation: CheckedContinuation<CGImage?, Never>
+
+    init(_ continuation: CheckedContinuation<CGImage?, Never>) { self.continuation = continuation }
+
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
+        var image: CGImage?
+        if error == nil, let data = photo.fileDataRepresentation(),
+           let source = CGImageSourceCreateWithData(data as CFData, nil) {
+            // The thumbnail path applies the EXIF orientation, so the pixels come out upright.
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 4032,
+            ]
+            image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        }
+        continuation.resume(returning: image)
     }
 }
 
@@ -61,7 +90,9 @@ final class CameraController {
     @ObservationIgnored private nonisolated(unsafe) let sink = FrameSink()
     @ObservationIgnored private nonisolated let queue = DispatchQueue(label: "porotos.camera")
     @ObservationIgnored private var device: AVCaptureDevice?
-    @ObservationIgnored private var configured = false
+    @ObservationIgnored private nonisolated(unsafe) let photoOutput = AVCapturePhotoOutput()
+    /// Only touched on `queue`.
+    @ObservationIgnored private nonisolated(unsafe) var configured = false
 
     /// Mean brightness under which the hint suggests the torch.
     static let lowLightLuma = 0.3
@@ -77,11 +108,17 @@ final class CameraController {
         }
         let session = self.session
         queue.async { [weak self] in
-            if !Self.configure(session, sink: sink, owner: self) {
-                Task { @MainActor in self?.failed = true }
-                return
+            guard let self else { return }
+            // A restart just resumes: the session keeps its input and outputs.
+            if !self.configured {
+                guard Self.configure(session, sink: sink, photo: self.photoOutput, owner: self) else {
+                    Task { @MainActor in self.failed = true }
+                    return
+                }
+                self.configured = true
             }
-            session.startRunning()
+            Task { @MainActor in self.failed = false }
+            if !session.isRunning { session.startRunning() }
         }
     }
 
@@ -92,7 +129,25 @@ final class CameraController {
         sink.onPreview = nil
     }
 
-    func freeze() -> FrozenFrame? { sink.freeze() }
+    /// Freezes the picture for "Contar": a full-resolution still, or the latest preview frame
+    /// if the still fails.
+    func freeze() async -> FrozenFrame? {
+        if let image = await captureStill() { return FrozenFrame(image: image) }
+        return sink.freeze()
+    }
+
+    private func captureStill() async -> CGImage? {
+        let output = photoOutput
+        guard session.isRunning, output.connection(with: .video) != nil else { return nil }
+        return await withCheckedContinuation { continuation in
+            queue.async {
+                let settings = AVCapturePhotoSettings()
+                let largest = output.maxPhotoDimensions
+                if largest.width > 0 { settings.maxPhotoDimensions = largest }
+                output.capturePhoto(with: settings, delegate: StillCapture(continuation))
+            }
+        }
+    }
 
     func toggleTorch() { setTorch(!torchOn) }
 
@@ -108,11 +163,13 @@ final class CameraController {
         if on { isLowLight = false }
     }
 
-    private nonisolated static func configure(_ session: AVCaptureSession, sink: FrameSink, owner: CameraController?) -> Bool {
+    private nonisolated static func configure(_ session: AVCaptureSession, sink: FrameSink, photo: AVCapturePhotoOutput, owner: CameraController?) -> Bool {
         guard let camera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
               let input = try? AVCaptureDeviceInput(device: camera) else { return false }
         session.beginConfiguration()
-        session.sessionPreset = .photo
+        // A light preset for the live preview and markers; the still for "Contar" is captured
+        // separately at the camera's full photo resolution.
+        session.sessionPreset = .hd1280x720
         guard session.canAddInput(input) else { session.commitConfiguration(); return false }
         session.addInput(input)
         let output = AVCaptureVideoDataOutput()
@@ -123,6 +180,12 @@ final class CameraController {
         session.addOutput(output)
         if let connection = output.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
             connection.videoRotationAngle = 90
+        }
+        if session.canAddOutput(photo) {
+            session.addOutput(photo)
+            if let largest = camera.activeFormat.supportedMaxPhotoDimensions.max(by: { $0.width * $0.height < $1.width * $1.height }) {
+                photo.maxPhotoDimensions = largest
+            }
         }
         session.commitConfiguration()
         let hasTorch = camera.hasTorch
