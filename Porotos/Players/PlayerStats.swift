@@ -15,12 +15,13 @@ struct MatchRecord: Equatable {
     /// `nil` if the Match isn't finished or can't be read.
     init?(_ match: Match) {
         guard match.status == .finished,
-              let rules = GameCatalog.rules(for: match.kind),
+              let matchKind = match.kind,
+              let rules = GameCatalog.rules(for: matchKind),
               let outcome = try? match.outcome(using: rules)
         else { return nil }
         let ordered = match.orderedParticipants
         guard ordered.count == outcome.scores.count else { return nil }
-        kind = match.kind
+        kind = matchKind
         finishedAt = History.endDate(match)
         participants = ordered.map { $0.seats.compactMap { $0.player?.id } }
         winners = outcome.winners
