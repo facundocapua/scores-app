@@ -65,6 +65,7 @@ struct TrucoNewMatchView: View {
                     .labelsHidden()
                 }
             }
+            .rosterReorderable()
             .navigationTitle("Truco")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -95,4 +95,4 @@ Decided in [Accessibility and use at the table](https://github.com/facundocapua/
 
 - **Chips:** capsule, at least 44 pt high, with a round avatar (the Player's initial in white over a color derived from the name, from a fixed palette of brand bean and world colors; all pass 4.5:1) and the name. A seated chip gets the brand tint, a 2 pt brand border and a badge with the Turn number (a check in Teams), so the state never relies on color alone.
 - **"+ Nuevo":** a dashed brand capsule that turns into a text field in place.
-- **Rows ("En la mesa"):** drag handle, Turn number, avatar, name and a remove button. Avatars stop growing at 40 pt so names keep their room at the largest text sizes; chips wrap.
+- **Rows ("En la mesa"):** Turn number, avatar, name, a remove button and the system drag handle (the list is in edit mode so handles are always visible; in Pairs, also a "Pasar a ..." menu). Avatars stop growing at 40 pt so names keep their room at the largest text sizes; chips wrap.

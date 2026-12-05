@@ -90,12 +90,27 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.facundocapua.porotos.tests
+  # Drives the real app in the simulator (SPEC §8: drag reordering must work for real).
+  PorotosUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: PorotosUITests
+    dependencies:
+      - target: Porotos
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.facundocapua.porotos.uitests
+        TEST_TARGET_NAME: Porotos
 schemes:
   Porotos:
     build:
       targets:
         Porotos: all
         PorotosTests: [test]
+        PorotosUITests: [test]
     test:
       targets:
         - PorotosTests
+        - PorotosUITests

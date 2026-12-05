@@ -124,6 +124,13 @@ struct Lineup<Element: Hashable>: Equatable {
         return move(element, toBlock: position.block, before: members[destination])
     }
 
+    /// Reorders one block the way `onMove` reports it: the rows at `source` go before the row
+    /// at `destination` (an index of the block before the move, as `Array.move` takes it).
+    mutating func reorder(block: Int, fromOffsets source: IndexSet, toOffset destination: Int) {
+        guard blocks.indices.contains(block) else { return }
+        blocks[block].move(fromOffsets: source, toOffset: destination)
+    }
+
     /// Draws the Turn order: reorders the list at random. It always changes the order when
     /// there are two or more Players. Does nothing with several blocks.
     mutating func shuffle<G: RandomNumberGenerator>(using generator: inout G) {

@@ -7,7 +7,7 @@ import SwiftUI
 /// - `-seedDemoData`: opens an in-memory store with demo Players and Matches.
 /// - `-demoScreen <name>`: with the demo data, opens a screen on launch. Names: `home`,
 ///   `truco`, `generala`, `burako` (the calculator, restored from a draft), `result`
-///   (a finished Truco), `history`, `players`.
+///   (a finished Truco), `history`, `players`, `new-truco`, `new-generala`, `new-burako` (the New Match screens).
 #if DEBUG
 enum DemoData {
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains("-seedDemoData") }
@@ -128,6 +128,9 @@ enum DemoData {
         case "generala": return open(.generala, .inProgress)
         case "burako": return open(.burako, .inProgress)
         case "result": return open(.truco, .finished)
+        case "new-truco": return .newMatch(.truco)
+        case "new-generala": return .newMatch(.generala)
+        case "new-burako": return .newMatch(.burako)
         default: return nil
         }
     }

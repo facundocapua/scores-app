@@ -18,6 +18,22 @@ struct LineupListTests {
         .list(items, capacity: capacity)
     }
 
+    @Test func reorderFollowsTheOnMoveConvention() {
+        var lineup = list(["A", "B", "C", "D"])
+        lineup.reorder(block: 0, fromOffsets: IndexSet(integer: 3), toOffset: 0)
+        #expect(lineup.all == ["D", "A", "B", "C"])
+        lineup.reorder(block: 0, fromOffsets: IndexSet(integer: 0), toOffset: 3)
+        #expect(lineup.all == ["A", "B", "D", "C"])
+        lineup.reorder(block: 5, fromOffsets: IndexSet(integer: 0), toOffset: 1)
+        #expect(lineup.all == ["A", "B", "D", "C"])
+    }
+
+    @Test func reorderOnlyTouchesItsOwnBlock() {
+        var lineup = Lineup(blocks: [["A", "B"], ["C", "D"]], capacity: 2)
+        lineup.reorder(block: 1, fromOffsets: IndexSet(integer: 1), toOffset: 0)
+        #expect(lineup.blocks == [["A", "B"], ["D", "C"]])
+    }
+
     @Test func tappingSeatsAtTheEndAndTapsAgainRemove() {
         var lineup = list(["Fer"])
         lineup.toggle("Gabi")

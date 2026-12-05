@@ -237,7 +237,7 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
   - **Generala:** a switch.
   - **Burako:** Target score (2000 / 2500 / 3000 / "Otra", Other) and Muerto (three options).
 - **Player roster** (inline, shared by the three Games):
-  - **"En la mesa"** (At the table): the chosen Players in order, with drag handles always visible and a remove button. In Generala and individual Burako the order is the Turn order and each row shows its number. Every action of a drag also exists as an accessibility action (move up, move down, remove, move to the other Team).
+  - **"En la mesa"** (At the table): the chosen Players in order, with drag handles always visible and a remove button. In Generala and individual Burako the order is the Turn order and each row shows its number. Reordering inside a block is the native list drag (`onMove`); moving a Player to the other Team is a visible menu on the row ("Pasar a ..."). Every action also exists as an accessibility action (move up, move down, remove, move to the other Team).
   - **"Sortear"** (Draw): appears with two or more Players in a list. It shuffles the Turn order at random and always changes it; it only reorders the list, and dragging still works afterwards.
   - **"Jugadores"** (Players): the saved Players as chips with a colored initial avatar, those who played most recently first. The first 12 are shown, plus "Ver todos" (See all) when there are more, which opens the searchable Player picker (see below). A tap seats the Player at the end of the list, and a tap on a seated Player removes them; seated chips show their Turn number (or a check in Teams). Chips are at least 44 pt high and wrap at large text sizes. When the table is full, the other chips are disabled.
   - **"+ Nuevo"** (New): the chip turns into a text field in place. Confirming creates the Player and seats them; if the name already exists (comparison from [§3.3](#33-player-and-team)), the existing Player is seated. Names being typed also filter the chips. The field stays open for the next name until it is closed or the table is full.
@@ -252,9 +252,9 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
   - **Empty states:** with no saved Players, "Todavía no hay jugadores"; with no matches, the system search state. Because seated Players stay listed (checked), the "everyone is already in the Match" and "<Nombre> ya está en la mesa" states of #38 no longer occur in the picker (`PlayerPickerOptions` still produces them when given excluded Players).
 - **Generala and individual Burako:** the order is the Turn order, dragged or drawn with "Sortear" (see the roster above).
 - **Burako:**
-  - A segmented control picks **"Individual"** or **"Parejas"** (Pairs). In Pairs there are two blocks of two spots ("Pareja 1" and "Pareja 2"): a tap on a chip seats the Player in the first free spot, and dragging moves or swaps Players between pairs.
+  - A segmented control picks **"Individual"** or **"Parejas"** (Pairs). In Pairs there are two blocks of two spots ("Pareja 1" and "Pareja 2"): a tap on a chip seats the Player in the first free spot, dragging a handle reorders inside a pair and a menu on the row ("Pasar a ...") moves or swaps a Player to the other pair.
   - When switching modes, the chosen Players are kept: pairs are formed as 1 and 2 against 3 and 4.
-- **Truco:** the two Team names and "Agregar Jugadores" (Add Players) as a secondary action, which opens the roster with one block per Team (up to 3 Players each). A tap seats the Player in the Team with fewer Players (the first one on a tie), and dragging moves them between Teams.
+- **Truco:** the two Team names and "Agregar Jugadores" (Add Players) as a secondary action, which opens the roster with one block per Team (up to 3 Players each). A tap seats the Player in the Team with fewer Players (the first one on a tie), dragging a handle reorders inside a Team and a menu on the row ("Pasar a ...") moves a Player to the other Team.
 - **Minimums to Start:**
   - **Truco:** always possible.
   - **Generala:** 2 Players.
