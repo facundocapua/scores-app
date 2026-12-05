@@ -5,6 +5,9 @@ import SwiftUI
 struct PorotosApp: App {
     private let container: ModelContainer = {
         do {
+            #if DEBUG
+            if DemoData.isRequested { return try DemoData.container() }
+            #endif
             return try Store.container()
         } catch {
             fatalError("Could not open the Porotos store: \(error)")

@@ -55,6 +55,7 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showingAbout) { AboutView() }
         .matchFlowCover($flow)
+        .demoLaunchScreen($flow, context: context)
     }
 }
 

@@ -21,6 +21,7 @@ struct RootView: View {
                 .tag(Tab.players)
         }
         .tint(.brand)
+        .demoLaunchTab($selection, history: .history, players: .players)
     }
 }
 
