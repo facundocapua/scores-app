@@ -30,6 +30,8 @@ Domain language of the board-game scorekeeper app. Terms only, no implementation
 
 **Shot** (UI: *toma*): One frozen camera frame used to count tiles in a Burako field. A field can take several; confirming replaces the field's value with the total of all its shots.
 
+**Tile circle**: The shallow ring embossed on every Burako tile, on the half opposite to the number (or to the face of a joker). The camera counter finds each tile by its circle: it gives the tile's place, size and which way is up, so a 6 is told from a 9 by the circle and not by guessing.
+
 ## Truco
 
 **Points** (UI: *Tantos*): A Team's points in Truco.

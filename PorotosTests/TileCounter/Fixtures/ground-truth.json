@@ -1,0 +1,51 @@
+{
+  "note": "Real photos of the owner's tiles (iPhone, EXIF orientation applied, long side 2016 px). x and y are the approximate center of each tile, from 0 to 1 over the width and height. value is a number from 1 to 13 or joker. optional tiles are cut by the edge of the photo: finding them is fine, not finding them is fine, and what they are read as does not count.",
+  "photos": [
+    {
+      "file": "real-1957",
+      "about": "14 tiles, 1 to 13 plus a joker, on a white table. Mostly upright, some turned 10 to 30 degrees.",
+      "tiles": [
+        { "x": 0.11, "y": 0.36, "value": "1" },
+        { "x": 0.25, "y": 0.43, "value": "2" },
+        { "x": 0.38, "y": 0.42, "value": "3" },
+        { "x": 0.42, "y": 0.68, "value": "4" },
+        { "x": 0.54, "y": 0.64, "value": "5" },
+        { "x": 0.74, "y": 0.73, "value": "6" },
+        { "x": 0.54, "y": 0.42, "value": "7" },
+        { "x": 0.69, "y": 0.48, "value": "8" },
+        { "x": 0.78, "y": 0.41, "value": "9" },
+        { "x": 0.36, "y": 0.24, "value": "10" },
+        { "x": 0.47, "y": 0.24, "value": "11" },
+        { "x": 0.61, "y": 0.19, "value": "12" },
+        { "x": 0.71, "y": 0.19, "value": "13" },
+        { "x": 0.22, "y": 0.69, "value": "joker" }
+      ],
+      "optional": []
+    },
+    {
+      "file": "real-1958",
+      "about": "7 tiles turned every way (90 and 180 degrees included), on a white table, plus cut tiles at the top edge.",
+      "tiles": [
+        { "x": 0.15, "y": 0.41, "value": "2" },
+        { "x": 0.32, "y": 0.35, "value": "8" },
+        { "x": 0.57, "y": 0.35, "value": "4" },
+        { "x": 0.77, "y": 0.37, "value": "11" },
+        { "x": 0.82, "y": 0.51, "value": "2" },
+        { "x": 0.60, "y": 0.50, "value": "13" },
+        { "x": 0.60, "y": 0.67, "value": "13" }
+      ],
+      "optional": [
+        { "x": 0.16, "y": 0.04 }
+      ]
+    },
+    {
+      "file": "real-1959",
+      "about": "Two tiles. The left one has the circle above the number: it is a 6 seen upside down. The right one is a 9.",
+      "tiles": [
+        { "x": 0.30, "y": 0.50, "value": "6" },
+        { "x": 0.61, "y": 0.50, "value": "9" }
+      ],
+      "optional": []
+    }
+  ]
+}
