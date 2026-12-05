@@ -93,5 +93,5 @@ xcodebuild -exportArchive \
 
 ## Notes
 
-- Both workflows use `macos-26` and `maxim-lobanov/setup-xcode` with `latest-stable`. If GitHub changes runner images, adjust there.
+- Both workflows run on the `xcode-27` runner label (the image's default Xcode is 27). The `macos-26` image only has Xcode 26.x, whose compiler crashes on this project. If GitHub renames the label, adjust it in both files.
 - Releases run one at a time (`concurrency: release`).
