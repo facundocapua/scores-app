@@ -72,6 +72,16 @@ struct TileCameraView: View {
                 .font(.subheadline)
                 .foregroundStyle(BurakoWorld.dim)
                 .accessibilityLabel(camera.liveFrames.count == 1 ? "1 ficha a la vista" : "\(camera.liveFrames.count) fichas a la vista")
+            if model.isTestMode {
+                Button(action: savePhotoOnly) {
+                    Label(savedMessage ?? "Solo guardar foto", systemImage: "camera.badge.ellipsis")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .disabled(model.isAnalyzing || camera.failed || capturing)
+                .accessibilityHint("Modo prueba: guarda la foto sin contar")
+            }
             Button(action: count) {
                 Group {
                     if model.isAnalyzing {
@@ -96,6 +106,21 @@ struct TileCameraView: View {
     }
 
     @State private var capturing = false
+    @State private var savedMessage: String?
+
+    private func savePhotoOnly() {
+        guard !capturing else { return }
+        capturing = true
+        Task {
+            defer { capturing = false }
+            guard let frame = await camera.freeze() else { return }
+            if let total = await model.savePhotoOnly(frame) {
+                savedMessage = "Foto guardada · \(total) en total"
+                try? await Task.sleep(for: .seconds(2))
+                savedMessage = nil
+            }
+        }
+    }
 
     private func count() {
         guard !capturing else { return }

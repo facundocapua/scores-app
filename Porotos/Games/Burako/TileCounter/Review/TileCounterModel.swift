@@ -21,18 +21,32 @@ final class TileCounterModel {
     var selectedShot = 0
     private var nextShot = 0
     private var millis: [Int: Int] = [:]
-    private let testMode: Bool
+    private let store: TestModeStore
 
-    init(fieldTitle: String) {
+    init(fieldTitle: String, store: TestModeStore = .shared) {
         self.fieldTitle = fieldTitle
-        testMode = CounterTestMode.isOn
+        self.store = store
     }
 
-    var isTestMode: Bool { testMode }
+    /// Read live: the switch can change while a session is open.
+    var isTestMode: Bool { store.isEnabled() }
+
+    /// Test mode: saves a full-resolution still without recognizing it. Returns how many photos
+    /// are saved now, or nil if nothing was written.
+    func savePhotoOnly(_ frame: FrozenFrame) async -> Int? {
+        let store = store
+        return await Task.detached(priority: .userInitiated) {
+            store.savePhoto(frame.image, field: "foto") == nil ? nil : store.photoCount()
+        }.value
+    }
 
     /// Freezes a frame: recognizes it off the main thread and opens the review.
     func addShot(_ frame: FrozenFrame) async {
         isAnalyzing = true
+        // Test mode: the full-resolution still goes to disk first, whatever happens next.
+        let store = store
+        let field = fieldTitle
+        let saving = Task.detached(priority: .utility) { store.savePhoto(frame.image, field: field) }
         let outcome = await Task.detached(priority: .userInitiated) { TileRecognizer.recognize(frame.image) }.value
         let id = nextShot
         nextShot += 1
@@ -42,7 +56,13 @@ final class TileCounterModel {
         millis[id] = outcome.millis
         tally.add(shot)
         selectedShot = id
-        if testMode { TestModeStore.save(image: image, shot: shot, field: fieldTitle) }
+        if let stem = await saving.value {
+            store.saveReading(
+                SavedReading(field: field, savedAt: Date(), imageWidth: frame.image.width,
+                             imageHeight: frame.image.height, millis: outcome.millis, shot: shot),
+                stem: stem
+            )
+        }
         isAnalyzing = false
         phase = .review
     }
@@ -72,7 +92,7 @@ final class TileCounterModel {
     }
 
     /// Writes the log when the user confirms (test mode only).
-    func recordLog() { TestModeStore.append(logEntries) }
+    func recordLog() { store.append(logEntries) }
 
     private static func downscaled(_ image: CGImage, maxSide: CGFloat) -> UIImage {
         let scale = min(1, maxSide / CGFloat(max(image.width, image.height)))
