@@ -63,13 +63,20 @@ final class Match {
                 participant.seats.append(Seat(order: seatOrder, player: player))
             }
         }
-        try context.save()
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
         return match
     }
 
     // MARK: - Reading
 
-    var kind: GameKind { GameKind(rawValue: kindRaw) ?? .truco }
+    /// `nil` for a Match of a Game this version doesn't know (for example, saved by a newer
+    /// version). It is never guessed: such a Match is kept as it is, hidden, and never edited.
+    var kind: GameKind? { GameKind(rawValue: kindRaw) }
 
     var status: MatchStatus {
         get { MatchStatus(rawValue: statusRaw) ?? .inProgress }
@@ -115,6 +122,15 @@ final class Match {
         date: Date = .now,
         _ change: (inout EntryLog<R.Entry>) -> Void
     ) throws {
+        try transaction { try applyChange(rules, date: date, change) }
+    }
+
+    /// The change of `modify`, without saving. Only inside a `transaction`.
+    func applyChange<R: GameRules>(
+        _ rules: R.Type,
+        date: Date,
+        _ change: (inout EntryLog<R.Entry>) -> Void
+    ) throws {
         var log = try log(rules)
         change(&log)
         logData = try Coding.encode(log)
@@ -123,27 +139,46 @@ final class Match {
         try updateStatus(rules, date: date)
     }
 
+    /// Runs `work` and saves once: everything it changes is saved together, or rolled back if
+    /// anything fails, so a Match is never left half changed.
+    func transaction(_ work: () throws -> Void) throws {
+        do {
+            try work()
+            try modelContext?.save()
+        } catch {
+            modelContext?.rollback()
+            throw error
+        }
+    }
+
     /// Changes the Variant mid-Match (SPEC §6.4). Each Game decides which options are allowed.
     func changeVariant<R: GameRules>(_ rules: R.Type, to newVariant: R.Variant, date: Date = .now) throws {
-        try check(rules)
-        variantData = try Coding.encode(newVariant)
-        try updateStatus(rules, date: date)
+        try transaction {
+            // The stored Variant must be readable: never overwrite one that isn't.
+            _ = try variant(rules)
+            variantData = try Coding.encode(newVariant)
+            try updateStatus(rules, date: date)
+        }
     }
 
     /// "Terminar con este resultado" (SPEC §4.4).
     func endEarly(date: Date = .now) throws {
-        guard status == .inProgress else { return }
-        endedEarly = true
-        status = .finished
-        finishedAt = date
-        try save()
+        guard status == .inProgress, kind != nil else { return }
+        try transaction {
+            endedEarly = true
+            status = .finished
+            finishedAt = date
+        }
     }
 
     /// Puts a Match that ended early back in progress, without touching its Entries.
     func resume<R: GameRules>(_ rules: R.Type) throws {
         guard endedEarly else { return }
-        endedEarly = false
-        try updateStatus(rules, date: finishedAt ?? .now)
+        try transaction {
+            try check(rules)
+            endedEarly = false
+            try updateStatus(rules, date: finishedAt ?? .now)
+        }
     }
 
     func draft<D: Decodable>(_ type: D.Type) throws -> D? {
@@ -152,23 +187,30 @@ final class Match {
     }
 
     func saveDraft<D: Encodable>(_ draft: D?) throws {
-        if let draft {
-            draftData = try Coding.encode(draft)
-        } else {
-            draftData = nil
+        try transaction {
+            if let draft {
+                draftData = try Coding.encode(draft)
+            } else {
+                draftData = nil
+            }
         }
-        try save()
     }
 
     /// Discard or delete (SPEC §6.3).
     func delete() throws {
         guard let context = modelContext else { return }
-        context.delete(self)
-        try context.save()
+        do {
+            context.delete(self)
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
 
     // MARK: - Private
 
+    /// Recomputes the status after a change. It doesn't save: callers do, in a `transaction`.
     private func updateStatus<R: GameRules>(_ rules: R.Type, date: Date) throws {
         let outcome = try outcome(rules)
         if outcome.isFinished {
@@ -180,22 +222,20 @@ final class Match {
             status = .inProgress
             finishedAt = nil
         }
-        try save()
     }
 
     private func check<R: GameRules>(_ rules: R.Type) throws {
+        guard let kind else { throw MatchError.unknownGame(kindRaw) }
         guard R.kind == kind else {
             throw MatchError.wrongGame(expected: kind, got: R.kind)
         }
-    }
-
-    private func save() throws {
-        try modelContext?.save()
     }
 }
 
 enum MatchError: Error, Equatable {
     case wrongGame(expected: GameKind, got: GameKind)
+    /// The Match belongs to a Game this version doesn't know.
+    case unknownGame(String)
 }
 
 enum Coding {

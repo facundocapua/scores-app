@@ -16,7 +16,7 @@ struct GeneralaDetailsSheet: View {
                 Section("Variante") {
                     Toggle("Generala servida gana", isOn: Binding(
                         get: { variant.servedGeneralaWins },
-                        set: { try? match.changeVariant(Generala.self, to: Generala.Variant(servedGeneralaWins: $0)) }
+                        set: { on in match.attempt { try match.changeVariant(Generala.self, to: Generala.Variant(servedGeneralaWins: on)) } }
                     ))
                     .disabled(!allowsToggling)
                 }

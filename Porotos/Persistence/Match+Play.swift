@@ -27,13 +27,14 @@ extension Match {
             try resume(rules)
         } else {
             let reorder = try log(rules).lastReorder
-            try modify(rules, date: date) { $0.undo() }
-            if let reorder {
-                let back = inverse(of: reorder)
-                try applyOrder(back)
-                if let draftData, let game = R.self as? any ReorderableGame.Type {
-                    self.draftData = game.reorder(draft: draftData, order: back)
-                    try modelContext?.save()
+            try transaction {
+                try applyChange(rules, date: date) { $0.undo() }
+                if let reorder {
+                    let back = inverse(of: reorder)
+                    renumber(back)
+                    if let draftData, let game = R.self as? any ReorderableGame.Type {
+                        self.draftData = game.reorder(draft: draftData, order: back)
+                    }
                 }
             }
         }
@@ -52,11 +53,12 @@ extension Match {
             return
         }
         let count = participants.count
-        try modify(rules, date: date) { R.reorder(order, participantCount: count, log: &$0) }
-        try applyOrder(order)
-        if let draftData {
-            self.draftData = R.reorder(draft: draftData, order: order)
-            try modelContext?.save()
+        try transaction {
+            try applyChange(rules, date: date) { R.reorder(order, participantCount: count, log: &$0) }
+            renumber(order)
+            if let draftData {
+                self.draftData = R.reorder(draft: draftData, order: order)
+            }
         }
     }
 
@@ -67,11 +69,11 @@ extension Match {
     }
 
     /// Renumbers the Participants so the one now at `order[p]` goes to position `p`.
-    private func applyOrder(_ order: [Int]) throws {
+    /// It doesn't save: callers do, in a `transaction`, together with the log.
+    private func renumber(_ order: [Int]) {
         let current = orderedParticipants
         guard current.count == order.count else { return }
         for (new, old) in order.enumerated() { current[old].order = new }
-        try modelContext?.save()
     }
 
     // MARK: - Mid-Match changes (SPEC §6.4)
@@ -87,8 +89,9 @@ extension Match {
         let ordered = orderedParticipants
         guard ordered.indices.contains(index), ordered[index].isTeam else { return }
         let players = ordered[index].orderedSeats.map(\.name)
-        ordered[index].teamName = TeamName.resolved(text, default: R.defaultTeamName(at: index, players: players))
-        try modelContext?.save()
+        try transaction {
+            ordered[index].teamName = TeamName.resolved(text, default: R.defaultTeamName(at: index, players: players))
+        }
     }
 
     // MARK: - Rematch (SPEC §5.4)
