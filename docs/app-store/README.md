@@ -24,7 +24,7 @@ Nothing here is submitted automatically. Everything is prepared to paste into Ap
 
 ## Regenerating the screenshots
 
-DEBUG builds accept `-seedDemoData` (in-memory store with demo players and matches, see `Porotos/App/DemoData.swift`) and `-demoScreen home|truco|generala|burako|result|history|players`. Compiled out of Release.
+DEBUG builds accept `-seedDemoData` (in-memory store with demo players and matches, see `Porotos/App/DemoData.swift`) and `-demoScreen home|truco|generala|burako|result|history|players|new-truco|new-generala|new-burako`. Compiled out of Release.
 
 ```
 xcrun simctl status_bar <udid> override --time 9:41 --batteryState charged --batteryLevel 100

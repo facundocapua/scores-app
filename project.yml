@@ -90,6 +90,19 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.facundocapua.porotos.tests
+  # Drives the real app in the simulator (SPEC §8: drag reordering must work for real).
+  PorotosUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: PorotosUITests
+    dependencies:
+      - target: Porotos
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.facundocapua.porotos.uitests
+        TEST_TARGET_NAME: Porotos
 schemes:
   Porotos:
     build:
@@ -99,3 +112,13 @@ schemes:
     test:
       targets:
         - PorotosTests
+  # UI tests run locally only: `xcodebuild test -scheme PorotosUITests ...`. Drags are timing
+  # sensitive and failed on the slow CI simulator, so the CI scheme (Porotos) skips them.
+  PorotosUITests:
+    build:
+      targets:
+        Porotos: all
+        PorotosUITests: [test]
+    test:
+      targets:
+        - PorotosUITests

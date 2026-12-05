@@ -19,6 +19,13 @@ xcodebuild test -project Porotos.xcodeproj -scheme Porotos \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
+UI tests (real drags in the simulator; local only, not run by CI) use their own scheme:
+
+```sh
+xcodebuild test -project Porotos.xcodeproj -scheme PorotosUITests \
+  -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
 ## Conventions
 
 - Code, comments, docs, commits, PRs and issues are written in English, using the English domain terms from `GLOSSARY.md` (Match, Player, Entry…).

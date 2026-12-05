@@ -96,6 +96,7 @@ struct BurakoNewMatchView: View {
 
                 variantSection
             }
+            .rosterReorderable()
             .navigationTitle("Burako")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

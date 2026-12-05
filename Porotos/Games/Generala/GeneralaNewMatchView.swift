@@ -35,6 +35,7 @@ struct GeneralaNewMatchView: View {
                     Toggle("Generala servida gana", isOn: $servedGeneralaWins)
                 }
             }
+            .rosterReorderable()
             .navigationTitle("Generala")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

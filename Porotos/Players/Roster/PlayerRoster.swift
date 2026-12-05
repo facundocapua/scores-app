@@ -1,14 +1,12 @@
 import SwiftData
 import SwiftUI
-import UniformTypeIdentifiers
 
-/// A seat being dragged on the New Match screen: its block and position in the `Lineup`.
-struct RosterSeatDrag: Codable, Transferable {
-    var block: Int
-    var index: Int
-
-    static var transferRepresentation: some TransferRepresentation {
-        CodableRepresentation(contentType: .json)
+extension View {
+    /// Shows the drag handles of the roster's seats right away (`onMove` only reorders in edit
+    /// mode). The roster has no delete rows, so edit mode adds nothing else. Apply it to the
+    /// `Form` or `List` that holds a `PlayerRoster`.
+    func rosterReorderable() -> some View {
+        environment(\.editMode, .constant(.active))
     }
 }
 
@@ -121,6 +119,9 @@ struct PlayerRoster: View {
             ForEach(Array(lineup.blocks[block].enumerated()), id: \.element) { index, player in
                 seatRow(player, block: block, index: index)
             }
+            .onMove { source, destination in
+                withAnimation { lineup.reorder(block: block, fromOffsets: source, toOffset: destination) }
+            }
             if lineup.isList ? lineup.count == 0 : lineup.blocks[block].count < lineup.capacity {
                 placeholder(block)
             }
@@ -143,18 +144,11 @@ struct PlayerRoster: View {
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
-            .dropDestination(for: RosterSeatDrag.self) { items, _ in
-                drop(items.first, onBlock: block, before: nil)
-            }
     }
 
     private func seatRow(_ player: Player, block: Int, index: Int) -> some View {
         let turn = lineup.turn(of: player)
         return HStack(spacing: 12) {
-            Image(systemName: "line.3.horizontal")
-                .font(.system(size: 14))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
             if let turn {
                 Text("\(turn)")
                     .font(.body.monospacedDigit())
@@ -167,6 +161,19 @@ struct PlayerRoster: View {
             Text(player.name)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .layoutPriority(1)
+            if !lineup.isList {
+                Menu {
+                    moveToBlockActions(player, block: block)
+                } label: {
+                    Image(systemName: "arrow.left.arrow.right.circle")
+                        .font(.system(size: 22))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .tint(.secondary)
+                .accessibilityHidden(true)
+            }
             Button {
                 withAnimation { _ = lineup.unseat(player) }
             } label: {
@@ -181,10 +188,6 @@ struct PlayerRoster: View {
         }
         .frame(minHeight: 44)
         .contentShape(Rectangle())
-        .draggable(RosterSeatDrag(block: block, index: index))
-        .dropDestination(for: RosterSeatDrag.self) { items, _ in
-            drop(items.first, onBlock: block, before: player)
-        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(turn.map { "\(player.name), turno \($0)" } ?? "\(player.name), \(title(block))")
         .accessibilityActions {
@@ -203,11 +206,7 @@ struct PlayerRoster: View {
                 Button("Bajar") { withAnimation { _ = lineup.nudge(player, by: 1) } }
             }
         } else {
-            ForEach(lineup.blocks.indices.filter { $0 != block }, id: \.self) { other in
-                Button("Pasar a \(title(other))") {
-                    withAnimation { _ = lineup.move(player, toBlock: other, before: lineup.blocks[other].last) }
-                }
-            }
+            moveToBlockActions(player, block: block)
             if index > 0 {
                 Button("Subir") { withAnimation { _ = lineup.nudge(player, by: -1) } }
             }
@@ -218,13 +217,14 @@ struct PlayerRoster: View {
         Button("Quitar de la mesa") { withAnimation { _ = lineup.unseat(player) } }
     }
 
-    private func drop(_ item: RosterSeatDrag?, onBlock block: Int, before target: Player?) -> Bool {
-        guard let item,
-              lineup.blocks.indices.contains(item.block),
-              lineup.blocks[item.block].indices.contains(item.index)
-        else { return false }
-        let player = lineup.blocks[item.block][item.index]
-        return withAnimation { lineup.move(player, toBlock: block, before: target) }
+    /// "Pasar a …": moves a Player to another Team (swapping with its last one when full).
+    @ViewBuilder
+    private func moveToBlockActions(_ player: Player, block: Int) -> some View {
+        ForEach(lineup.blocks.indices.filter { $0 != block }, id: \.self) { other in
+            Button("Pasar a \(title(other))", systemImage: "arrow.left.arrow.right") {
+                withAnimation { _ = lineup.move(player, toBlock: other, before: lineup.blocks[other].last) }
+            }
+        }
     }
 
     // MARK: - Chips
@@ -303,9 +303,16 @@ struct PlayerRoster: View {
             isAdding = true
             addFocused = true
         } label: {
-            Label("Nuevo", systemImage: "plus")
+            // Explicit icon and text (not a `Label`, which a Form can collapse to the icon) and
+            // `fixedSize`, so the chip is as high as the player chips and says "Nuevo".
+            HStack(spacing: 6) {
+                Image(systemName: "plus")
+                    .accessibilityHidden(true)
+                Text("Nuevo")
+            }
                 .font(.body.weight(.medium))
                 .foregroundStyle(Color.brand)
+                .fixedSize()
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
                 .overlay(Capsule().strokeBorder(Color.brand, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
