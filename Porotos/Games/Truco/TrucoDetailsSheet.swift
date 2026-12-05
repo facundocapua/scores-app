@@ -18,7 +18,7 @@ struct TrucoDetailsSheet: View {
                     ForEach(Truco.Variant.all, id: \.target) { option in
                         let allowed = option == variant || match.allows(option, Truco.self)
                         Button {
-                            try? match.changeVariant(Truco.self, to: option)
+                            match.attempt { try match.changeVariant(Truco.self, to: option) }
                         } label: {
                             HStack {
                                 Text("A \(option.target)")
@@ -83,7 +83,7 @@ struct TrucoDetailsSheet: View {
 
     private func commit(_ index: Int) {
         guard teamNames.indices.contains(index) else { return }
-        try? match.renameTeam(at: index, to: teamNames[index], Truco.self)
+        match.attempt { try match.renameTeam(at: index, to: teamNames[index], Truco.self) }
         teamNames[index] = match.orderedParticipants[index].name
     }
 }

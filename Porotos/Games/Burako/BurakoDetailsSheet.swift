@@ -58,7 +58,7 @@ struct BurakoDetailsSheet: View {
                 Section("Muerto") {
                     ForEach(Burako.Muerto.allCases, id: \.self) { muerto in
                         option(muerto.displayName, isSelected: variant.muerto == muerto, allowed: allowsMuerto(muerto)) {
-                            try? match.changeVariant(Burako.self, to: Burako.Variant(target: variant.target, muerto: muerto))
+                            match.attempt { try match.changeVariant(Burako.self, to: Burako.Variant(target: variant.target, muerto: muerto)) }
                         }
                     }
                 }
@@ -132,7 +132,7 @@ struct BurakoDetailsSheet: View {
     }
 
     private func setTarget(_ target: Int) {
-        try? match.changeVariant(Burako.self, to: Burako.Variant(target: target, muerto: variant.muerto))
+        match.attempt { try match.changeVariant(Burako.self, to: Burako.Variant(target: target, muerto: variant.muerto)) }
         otherText = ""
     }
 
@@ -155,7 +155,7 @@ struct BurakoDetailsSheet: View {
 
     private func commit(_ index: Int) {
         guard teamNames.indices.contains(index) else { return }
-        try? match.renameTeam(at: index, to: teamNames[index], Burako.self)
+        match.attempt { try match.renameTeam(at: index, to: teamNames[index], Burako.self) }
         teamNames[index] = match.orderedParticipants[index].name
     }
 }

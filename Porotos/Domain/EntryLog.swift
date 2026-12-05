@@ -25,6 +25,36 @@ struct EntryLog<Entry: Codable & Equatable & Sendable>: Codable, Equatable, Send
 
     init() {}
 
+    /// The stored format. Bump it only with a reader for the old one; a log written by a newer
+    /// version than this one is refused instead of read wrongly and overwritten (ADR 0004).
+    static var currentVersion: Int { 1 }
+
+    private enum CodingKeys: String, CodingKey {
+        case version, entries, anchor, changes
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let version = try container.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        guard version <= Self.currentVersion else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .version, in: container,
+                debugDescription: "Log version \(version) is newer than this app understands."
+            )
+        }
+        entries = try container.decode([Entry].self, forKey: .entries)
+        anchor = try container.decodeIfPresent(TurnAnchor.self, forKey: .anchor)
+        changes = try container.decodeIfPresent([Change].self, forKey: .changes) ?? []
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(Self.currentVersion, forKey: .version)
+        try container.encode(entries, forKey: .entries)
+        try container.encodeIfPresent(anchor, forKey: .anchor)
+        try container.encode(changes, forKey: .changes)
+    }
+
     var canUndo: Bool { !changes.isEmpty }
 
     mutating func add(_ entry: Entry) {

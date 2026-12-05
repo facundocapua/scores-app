@@ -67,7 +67,8 @@ struct InProgressRows: View {
     @State private var discarding: Match?
 
     var body: some View {
-        ForEach(matches) { match in
+        // A Match of an unknown Game (saved by a newer version) stays in the store, hidden.
+        ForEach(matches.filter { $0.kind != nil }) { match in
             InProgressRow(match: match) { onOpen(match) }
                 .swipeActions {
                     Button("Descartar partida", systemImage: "trash", role: .destructive) { discarding = match }
@@ -79,7 +80,7 @@ struct InProgressRows: View {
             titleVisibility: .visible,
             presenting: discarding
         ) { match in
-            Button("Descartar partida", role: .destructive) { try? match.delete() }
+            Button("Descartar partida", role: .destructive) { match.attempt { try match.delete() } }
         }
     }
 }
@@ -117,7 +118,7 @@ struct InProgressSummary: Equatable {
 
     init(match: Match) {
         let names = match.orderedParticipants.map(\.name)
-        guard let rules = GameCatalog.rules(for: match.kind),
+        guard let kind = match.kind, let rules = GameCatalog.rules(for: kind),
               let outcome = try? match.outcome(using: rules)
         else {
             headline = names.joined(separator: " · ")
@@ -129,7 +130,7 @@ struct InProgressSummary: Equatable {
         } else {
             headline = Self.headline(names: names, scores: outcome.scores)
         }
-        if match.kind == .generala,
+        if kind == .generala,
            let log = try? match.log(Generala.self),
            let index = Generala.turn(participantCount: names.count, entries: log.entries),
            names.indices.contains(index) {
@@ -170,6 +171,7 @@ struct InProgressRow: View {
 
     var body: some View {
         let summary = InProgressSummary(match: match)
+        let kind = match.kind ?? .truco  // rows are only built for known Games (see InProgressRows)
         // At accessibility sizes the button goes below the text, so neither is squeezed.
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
@@ -181,9 +183,9 @@ struct InProgressRow: View {
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
                 : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
             head {
-                GameThumbnail(kind: match.kind)
+                GameThumbnail(kind: kind)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(match.kind.displayName)
+                    Text(kind.displayName)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Text(summary.headline)
@@ -210,7 +212,7 @@ struct InProgressRow: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: onContinue)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(summary.spokenLabel(game: match.kind.displayName))
+        .accessibilityLabel(summary.spokenLabel(game: kind.displayName))
         .accessibilityAction(named: "Seguir", onContinue)
         .accessibilityAddTraits(.isButton)
     }

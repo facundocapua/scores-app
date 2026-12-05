@@ -8,6 +8,7 @@ Spanish-language iOS app for scoring **Truco**, **Generala** and **Burako** matc
 - [`DESIGN.md`](../DESIGN.md): the visual identity, with the tokens, the typefaces and each Game's world.
 - [`PRODUCT.md`](../PRODUCT.md): the users, the purpose and the principles.
 - [ADR 0001](adr/0001-entries-and-computed-scores.md): Matches store Entries and the score is computed.
+- [ADR 0004](adr/0004-data-safety.md): versioned store and blobs, a store-open fallback, and rollback on failed saves.
 - Visual prototype (reference, not merged): branch `prototype/identidad-visual`, `prototypes/identidad-visual/index.html`.
 
 UI copy is Spanish and is quoted verbatim; an English gloss in parentheses is added the first time where it helps.

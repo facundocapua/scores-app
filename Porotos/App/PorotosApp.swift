@@ -4,14 +4,10 @@ import SwiftUI
 @main
 struct PorotosApp: App {
     private let container: ModelContainer = {
-        do {
-            #if DEBUG
-            if DemoData.isRequested { return try DemoData.container() }
-            #endif
-            return try Store.container()
-        } catch {
-            fatalError("Could not open the Porotos store: \(error)")
-        }
+        #if DEBUG
+        if DemoData.isRequested, let demo = try? DemoData.container() { return demo }
+        #endif
+        return Store.openOrRecover()
     }()
 
     var body: some Scene {
