@@ -95,8 +95,15 @@ struct TileCameraView: View {
         .padding(.vertical, 12)
     }
 
+    @State private var capturing = false
+
     private func count() {
-        guard let frame = camera.freeze() else { return }
-        Task { await model.addShot(frame) }
+        guard !capturing else { return }
+        capturing = true
+        Task {
+            defer { capturing = false }
+            guard let frame = await camera.freeze() else { return }
+            await model.addShot(frame)
+        }
     }
 }
