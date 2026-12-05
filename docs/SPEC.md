@@ -24,11 +24,10 @@ UI copy is Spanish and is quoted verbatim; an English gloss in parentheses is ad
 - Truco, Generala and Burako Matches, with the standard Argentine Variant of each and few options.
 - Several Matches In progress at the same time.
 - History of Finished Matches.
-- Saved, reusable Players.
+- Saved, reusable Players, with their statistics (matches won, streaks, head-to-head).
 
 **Out of the MVP:**
 
-- Statistics (who wins most, streaks).
 - iCloud or cross-device sync.
 - iPad, Apple Watch and other platforms.
 - Other Games (the model must allow adding them; see [§3.6](#36-adding-a-game)).
@@ -305,10 +304,23 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
 ### 5.6 Players
 
 - Alphabetical list with "+".
-- Tapping a Player opens a sheet to **rename** or **delete** them (with confirmation).
+- Each row shows the Player's record under the name: "12 partidas · 7 ganadas", or "Sin partidas todavía".
+- Tapping a Player opens their **detail** (below). Its "Editar" button opens a sheet to **rename** or **delete** them (with confirmation).
   - When renaming to a name that already exists, an inline notice prevents saving.
   - If the Player is in a Match In progress, the deletion confirmation says "Está jugando una partida en curso" (Is playing a match in progress).
-- There is no Player profile and there are no counters.
+- **Player detail** (system styling, Dynamic Type, each row read by VoiceOver as one element):
+  - "Resumen": partidas, ganadas, empatadas (only if any), perdidas, efectividad (wins over matches played) and última partida.
+  - "Rachas": current and best streak of consecutive wins.
+  - "Por juego": "<won> de <played> · <rate>" for Truco, Generala and Burako.
+  - "Cara a cara": per other Player they faced, "<their wins> – <their losses>" (see the rules below). Shown only if there is any.
+  - **Empty** (no Finished Matches): "Todavía sin partidas terminadas" with "Cuando termine una partida, acá van a aparecer sus números."
+- **Statistics rules.** They are computed from the Finished Matches when the tab appears and are never stored (no model changes):
+  - A Player played a Match if they have a Seat in it. A Team's win (Truco, Burako in pairs) is a win for every Player of the Team.
+  - A Match that **Ended early** counts like any other: whoever was ahead are its Winners. A discarded Match is deleted and a Match In progress is not Finished, so neither counts.
+  - A **shared tie** counts as played and as tied, not as won, and ends a winning streak. Win rate is wins over played.
+  - Streaks run over all Games, ordered by when each Match finished. A loss or a tie ends the streak.
+  - **Head-to-head:** only Matches where both Players sat at different Participants. A Match counts for one of them only if exactly that Player's side won. Partners are never counted against each other.
+  - A deleted Player has no statistics: their Seats keep the name for History, but are not credited.
 - **Empty:** "Acá va a estar la barra" (The crew will be here), with the button "Agregar jugador" (Add player).
 
 ### 5.7 Rules sheet

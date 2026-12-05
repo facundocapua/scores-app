@@ -1,11 +1,14 @@
 import SwiftData
 import SwiftUI
 
-/// The Players tab (SPEC §5.6): alphabetical list with "+", and a sheet to rename or delete.
-/// There is no Player profile and there are no counters.
+/// The Players tab (SPEC §5.6): alphabetical list with "+", each row with the Player's record.
+/// A row opens the Player's detail, from where they are renamed or deleted.
 struct PlayersView: View {
     @Query private var players: [Player]
+    @Environment(\.modelContext) private var context
     @State private var editing: PlayerEditor.Mode?
+    /// Computed when the tab appears, not on every render.
+    @State private var stats: [UUID: PlayerStats] = [:]
 
     private var sorted: [Player] {
         players.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -25,18 +28,26 @@ struct PlayersView: View {
                     }
                 } else {
                     List(sorted) { player in
-                        Button {
-                            editing = .edit(player)
+                        let playerStats = stats[player.id] ?? .empty
+                        NavigationLink {
+                            PlayerDetailView(
+                                player: player,
+                                stats: playerStats,
+                                names: Dictionary(players.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+                            )
                         } label: {
-                            Text(player.name)
-                                .foregroundStyle(Color.primary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(Rectangle())
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(player.name)
+                                Text(playerStats.summary)
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color.secondary)
+                            }
                         }
-                        .accessibilityHint("Cambiar el nombre o borrar")
+                        .accessibilityElement(children: .combine)
                     }
                 }
             }
+            .onAppear { stats = PlayerStats.load(in: context) }
             .navigationTitle("Jugadores")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {

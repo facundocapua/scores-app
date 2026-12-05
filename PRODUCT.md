@@ -34,11 +34,11 @@ Replace pen and paper (or the beans and the matchsticks) for keeping score in Ge
 
 ## Capabilities and Constraints
 
-- MVP: Match in progress, a simple History and saved Players.
+- MVP: Match in progress, a simple History and saved Players, with per-Player statistics (who wins at the table), computed offline from the Finished Matches.
 - The whole app is in Spanish, with a warm Rioplatense tone.
 - The model must allow adding more Games later.
 - Distribution: TestFlight for the MVP and the App Store later.
-- Out of scope: statistics, iCloud sync, iPad, Apple Watch and other Games.
+- Out of scope: iCloud sync, iPad, Apple Watch and other Games.
 - The rules of the three Games, the model and the screens are settled in `docs/SPEC.md`.
 
 ## Brand Commitments
