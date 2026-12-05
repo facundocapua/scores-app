@@ -44,6 +44,7 @@ UI copy is Spanish and is quoted verbatim; an English gloss in parentheses is ad
 - **Language:** the whole app in Rioplatense Spanish (voseo, warm tone). There are no other localizations.
 - **Name:** Porotos. Bundle ID: `com.facundocapua.porotos`.
 - **Distribution:** the MVP is distributed through TestFlight, and published on the App Store later (see [§9](#9-publishing)).
+- **Live Activity:** the Match in progress also shows on the Lock Screen and in the Dynamic Island, through a widget extension (`com.facundocapua.porotos.LiveActivity`), updated locally ([§5.3.1](#531-live-activity)).
 - **Persistence:** every change is saved instantly in SwiftData. Closing the app, or iOS killing it, never loses a Match.
 
 ## 3. Domain model
@@ -275,6 +276,18 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
   - The main button "Anotar mano N" (Score hand N) opens the calculator: one scrollable form with a section per Participant, and a keyboard "Siguiente" button that walks the number fields.
   - Tapping a Hand's chip opens it in the calculator to correct it.
 - **Screen on** while the Match is open in the foreground.
+- **Live Activity:** see [§5.3.1](#531-live-activity).
+
+#### 5.3.1 Live Activity
+
+While a Match is In progress, its score shows on the Lock Screen and in the Dynamic Island ([ADR 0005](adr/0005-one-live-activity-driven-by-saves.md)). Everything is local: no push, no network.
+
+- **One activity, for the Match on screen.** It starts when a Match screen appears (from "Nueva partida", "Seguir" or a Rematch). If another Match was being shown, its activity is replaced. Leaving with "Inicio" keeps it, because the Match is still In progress.
+- **Updates** after every change that is saved: points, Undo, Variant changes, Team renames and reordering.
+- **Ends** when the Match finishes (also "Terminar con este resultado") or is discarded. If Undo reopens the Match, the activity comes back. On launch, any activity left from a previous run is ended.
+- **Respects the system setting:** if Live Activities are off for Porotos (`areActivitiesEnabled`), nothing starts.
+- **Content:** the title ("Truco a 30", "Generala", "Burako a 3.000"), up to 6 Participants with name (cut at 12 characters with "…") and score, who leads, and in Generala "Tira Fer". With one or two Participants, two big scores; with 3 or 4, a list; with 5 or 6, the lead as in the In progress row ("Lidera Ana · 120") plus "y 5 más". VoiceOver reads every score.
+- **Worlds:** background, text, accent and display typeface of the Game (see `DESIGN.md`).
 
 ### 5.4 End of Match
 

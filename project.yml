@@ -35,16 +35,47 @@ targets:
         SUPPORT_EMAIL: me@facundocapua.dev
         PRIVACY_URL: https://facundocapua.github.io/scores-app/privacidad/
         SUPPORT_URL: https://facundocapua.github.io/scores-app/soporte/
+    dependencies:
+      - target: PorotosLiveActivity
     info:
       path: Porotos/App/Info.plist
       properties:
         CFBundleDevelopmentRegion: es
+        NSSupportsLiveActivities: true
         NSCameraUsageDescription: Porotos usa la cámara para contar los puntos de tus fichas de Burako. La imagen no se guarda ni sale de tu teléfono.
         PorotosSupportEmail: $(SUPPORT_EMAIL)
         PorotosPrivacyURL: $(PRIVACY_URL)
         PorotosSupportURL: $(SUPPORT_URL)
         UIAppFonts:
           - Shrikhand-Regular.ttf
+          - Bevan-Regular.ttf
+          - AbrilFatface-Regular.ttf
+          - AlfaSlabOne-Regular.ttf
+  # The Live Activity (SPEC §5.3). It shares only the ActivityAttributes file with the app.
+  PorotosLiveActivity:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: PorotosLiveActivity
+      - path: Porotos/LiveActivity/Shared
+      # Display fonts of the three Game worlds (not the wordmark's Shrikhand).
+      - path: Porotos/Resources/Fonts/Bevan-Regular.ttf
+      - path: Porotos/Resources/Fonts/AbrilFatface-Regular.ttf
+      - path: Porotos/Resources/Fonts/AlfaSlabOne-Regular.ttf
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.facundocapua.porotos.LiveActivity
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Porotos
+        SKIP_INSTALL: YES
+    info:
+      path: PorotosLiveActivity/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: es
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        UIAppFonts:
           - Bevan-Regular.ttf
           - AbrilFatface-Regular.ttf
           - AlfaSlabOne-Regular.ttf

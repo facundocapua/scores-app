@@ -48,6 +48,16 @@ Adding a new Game means defining its world with these same four elements.
 - **Score hand (calculator):** a screen with each Participant's total in miniature and one form section per Participant, headed by their name. Each section has steppers for clean and dirty canastas, numeric fields for the Tiles melded and Tiles in hand, and switches for "Cerró" (Went out) and "Tomó el muerto" (Took the Muerto). It shows the result of the Hand in tiles and what the Participant's total would become. The values are in `docs/SPEC.md`.
 - **Counting tiles with the camera:** each tile field has a 44 pt camera button. The camera screen is the same petrol-green world: the preview in a 3:4 frame with each tile outlined (a dark halo under a yellow stroke, so it reads over any photo), a quiet count ("12 fichas a la vista"), a torch button that gets a yellow halo in low light, and "Contar" as the yellow main button in Alfa Slab One. The review shows the frozen frame with the same outlines; doubtful tiles are outlined in the `end` coral with a dashed line and a "?" badge (not color alone) and are listed above the group rows as 44 pt buttons. The five group rows sit on the faint surface with a count in yellow and a stepper; the total is written with tiles and is replaced by "Resolvé las dudas" while a doubt is open. At accessibility sizes the rows stack and the two buttons scroll with the content instead of covering the screen. Markers and badges do not scale with Dynamic Type.
 
+## Live Activity
+
+The score of the Match in progress on the Lock Screen and in the Dynamic Island (SPEC §5.3.1). It wears the Game's world, because the Lock Screen is where the table's identity is most missed.
+
+- **Lock Screen:** the world's background as the activity tint, the title in the world's display face (17 pt, "Truco a 30"), and on the right, in Generala, "Tira Fer" in brass. One or two Participants: two columns with the name and a big number (36 pt, 44 pt for the leader). Three or four: rows with name and number (22 pt). Five or six: the lead's headline in the display face ("Lidera Ana · 120") and "y 5 más" below, so six long names never grow the card. Names are cut at 12 characters.
+- **Leader:** accent number and bold name (Truco amber `#F2B33D`, Generala brass `#D8B45A`, Burako yellow `#F2C14E`); in lists also a star, so it never relies on color alone. The others use the world's secondary text.
+- **Dynamic Island:** compact with two Participants shows both scores, one on each side of the camera (the leader in the accent); with more, the Game's symbol and the lead's score. Minimal is the Game's symbol in the accent. Expanded shows the same card as the Lock Screen. The island is always black, so only text and accent colors apply.
+- **Typography:** the Bevan, Abril Fatface and Alfa Slab One faces are bundled in the extension as well (about 280 KB; the wordmark's Shrikhand is not), because an extension cannot read the app's fonts. Numbers are the display moment; names and labels use SF. Everything scales with Dynamic Type.
+- **Contrast:** the same pairs as the worlds (ink and secondary text over the background, accent only on large numbers).
+
 ## Icon
 
 **Handful of beans:** four loose beans (two red `#8E2A23`, one black `#2B211C` and one golden `#C9A15A`) on a light background `#F6EBDD`.
