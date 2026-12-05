@@ -63,7 +63,7 @@ struct GeneralaMatchView: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
             .confirmationDialog("Terminar partida", isPresented: $endingOptions, titleVisibility: .visible) {
-                Button("Terminar con este resultado") { try? match.endEarly() }
+                Button("Terminar con este resultado") { match.attempt { try match.endEarly() } }
                 Button("Descartar partida", role: .destructive) { confirmingDiscard = true }
             }
             .confirmationDialog("¿Descartar la partida?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
@@ -91,7 +91,7 @@ struct GeneralaMatchView: View {
                 rollingName: turn.flatMap { names.indices.contains($0) ? names[$0] : nil },
                 background: GeneralaWorld.feltDark,
                 tint: GeneralaWorld.brass
-            ) { try? match.reorder(Generala.self, order: $0) }
+            ) { order in match.attempt { try match.reorder(Generala.self, order: order) } }
         }
     }
 
@@ -137,7 +137,7 @@ struct GeneralaMatchView: View {
 
     private func undo() {
         guard match.canUndo(Generala.self) else { return }
-        try? match.undo(Generala.self)
+        match.attempt { try match.undo(Generala.self) }
         undoTick += 1
     }
 }
