@@ -20,7 +20,7 @@ enum BurakoCalculatorMode: Identifiable, Hashable {
     }
 }
 
-/// The Burako calculator (SPEC §4.3, §5.3): a segmented control per Participant and the
+/// The Burako calculator (SPEC §4.3, §5.3): one form with a section per Participant and the
 /// native controls of the Hand (steppers, number fields and switches), with the tile values as
 /// a hint, the Hand's result in tiles and what the total would become.
 ///
@@ -40,11 +40,18 @@ struct BurakoCalculatorView: View {
     @State private var counting: Field?
     @State private var cameraDenied = false
 
-    private enum Field: String, Identifiable {
-        case melded
-        case inHand
+    /// A number field of the form: one of the two tile fields of a Participant.
+    private struct Field: Hashable, Identifiable {
+        enum Kind: String { case melded, inHand }
+        var participant: Int
+        var kind: Kind
 
-        var id: String { rawValue }
+        var id: String { "\(participant)-\(kind.rawValue)" }
+    }
+
+    /// The fields in the order the keyboard's "Siguiente" walks them.
+    private var fields: [Field] {
+        names.indices.flatMap { [Field(participant: $0, kind: .melded), Field(participant: $0, kind: .inHand)] }
     }
 
     /// What the Values hint says (SPEC §4.3).
@@ -75,8 +82,6 @@ struct BurakoCalculatorView: View {
     private var variant: Burako.Variant { (try? match.variant(Burako.self)) ?? Burako.standardVariant }
     private var entries: [Burako.Hand] { (try? match.log(Burako.self).entries) ?? [] }
     private var names: [String] { match.orderedParticipants.map(\.name) }
-    private var participant: Int { min(draft.participant, max(names.count - 1, 0)) }
-    private var line: Burako.Line { draft.hand.lines[participant] }
     private var isReadOnly: Bool { if case .view = mode { true } else { false } }
 
     /// The Hand's position, starting at 0.
@@ -117,10 +122,9 @@ struct BurakoCalculatorView: View {
                     if dynamicTypeSize.isAccessibilitySize {
                         header.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                     }
-                    canastasSection
-                    tilesSection
-                    switchesSection
-                    resultSection
+                    ForEach(names.indices, id: \.self) { index in
+                        participantSection(index)
+                    }
                 }
                 .scrollContentBackground(.hidden)
                 .disabled(isReadOnly)
@@ -142,7 +146,11 @@ struct BurakoCalculatorView: View {
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button("Listo") { focused = nil }
+                    if let next = nextField {
+                        Button("Siguiente") { focused = next }
+                    } else {
+                        Button("Listo") { focused = nil }
+                    }
                 }
             }
             .safeAreaInset(edge: .bottom) {
@@ -157,11 +165,11 @@ struct BurakoCalculatorView: View {
         .interactiveDismissDisabled(!isReadOnly)
         .fullScreenCover(item: $counting) { field in
             TileCounterFlow(
-                fieldTitle: field == .melded ? "Fichas en mesa" : "Fichas en mano",
+                fieldTitle: field.kind == .melded ? "Fichas en mesa" : "Fichas en mano",
                 onConfirm: { total in
                     // The count replaces the field's value (SPEC §4.3).
-                    if field == .melded { draft.hand.lines[participant].tilesMelded = total }
-                    else { draft.hand.lines[participant].tilesInHand = total }
+                    if field.kind == .melded { draft.hand.lines[field.participant].tilesMelded = total }
+                    else { draft.hand.lines[field.participant].tilesInHand = total }
                     counting = nil
                 },
                 onClose: { counting = nil }
@@ -201,8 +209,6 @@ struct BurakoCalculatorView: View {
                 }
             }
 
-            participantPicker
-
             if !isAccepted, case .edit = mode {
                 Text("Con este cambio alguien llegaría a la meta antes de la última mano.")
                     .font(.footnote)
@@ -216,26 +222,48 @@ struct BurakoCalculatorView: View {
         .foregroundStyle(BurakoWorld.ink)
     }
 
-    @ViewBuilder
-    private var participantPicker: some View {
-        let picker = Picker("Participante", selection: $draft.participant) {
-            ForEach(names.indices, id: \.self) { index in
-                Text(names[index]).tag(index)
-            }
-        }
-        if dynamicTypeSize.isAccessibilitySize || names.count > 3 && names.contains(where: { $0.count > 12 }) {
-            picker.pickerStyle(.menu)
-        } else {
-            picker.pickerStyle(.segmented)
-        }
-    }
-
     // MARK: - Sections
 
-    private var canastasSection: some View {
-        Section {
-            counter("Canastas limpias", value: line.cleanCanastas, worth: Burako.Line.cleanCanastaValue, binding: binding(\.cleanCanastas))
-            counter("Canastas sucias", value: line.dirtyCanastas, worth: Burako.Line.dirtyCanastaValue, binding: binding(\.dirtyCanastas))
+    /// Everything one Participant scored, on the same scrollable form as the others, so a
+    /// Hand is entered top to bottom without switching tabs.
+    private func participantSection(_ index: Int) -> some View {
+        let line = draft.hand.lines[index]
+        let result = draft.hand.result(for: index, variant)
+        return Section {
+            counter("Canastas limpias", value: line.cleanCanastas, worth: Burako.Line.cleanCanastaValue, binding: binding(index, \.cleanCanastas))
+            counter("Canastas sucias", value: line.dirtyCanastas, worth: Burako.Line.dirtyCanastaValue, binding: binding(index, \.dirtyCanastas))
+            numberField("Fichas en mesa", field: Field(participant: index, kind: .melded), value: binding(index, \.tilesMelded))
+            numberField("Fichas en mano", field: Field(participant: index, kind: .inHand), value: binding(index, \.tilesInHand))
+            Toggle("Cerró", isOn: Binding(
+                get: { draft.hand.lines[index].wentOut },
+                set: { isOn in
+                    // At most one Participant goes out in a Hand (SPEC §4.3).
+                    if isOn {
+                        for other in draft.hand.lines.indices { draft.hand.lines[other].wentOut = false }
+                    }
+                    draft.hand.lines[index].wentOut = isOn
+                }
+            ))
+            .frame(minHeight: 44)
+            Toggle("Tomó el muerto", isOn: binding(index, \.tookMuerto))
+                .frame(minHeight: 44)
+            HStack {
+                Text("Esta mano")
+                Spacer()
+                TileNumber(value: result, height: 30, signed: true)
+            }
+            .frame(minHeight: 44)
+        } header: {
+            Text(names[index])
+                .font(.headline)
+                .foregroundStyle(BurakoWorld.ink)
+                .textCase(nil)
+                .accessibilityAddTraits(.isHeader)
+        } footer: {
+            if index == names.count - 1 {
+                Text(Self.tileValues)
+                    .foregroundStyle(BurakoWorld.dim)
+            }
         }
         .listRowBackground(BurakoWorld.surface)
     }
@@ -276,15 +304,10 @@ struct BurakoCalculatorView: View {
         .accessibilityValue("\(value)")
     }
 
-    private var tilesSection: some View {
-        Section {
-            numberField("Fichas en mesa", field: .melded, value: binding(\.tilesMelded))
-            numberField("Fichas en mano", field: .inHand, value: binding(\.tilesInHand))
-        } footer: {
-            Text(Self.tileValues)
-                .foregroundStyle(BurakoWorld.dim)
-        }
-        .listRowBackground(BurakoWorld.surface)
+    /// The field after the focused one, if any.
+    private var nextField: Field? {
+        guard let focused, let index = fields.firstIndex(of: focused), index + 1 < fields.count else { return nil }
+        return fields[index + 1]
     }
 
     private func numberField(_ title: String, field: Field, value: Binding<Int>) -> some View {
@@ -332,45 +355,6 @@ struct BurakoCalculatorView: View {
         }
     }
 
-    private var switchesSection: some View {
-        Section {
-            Toggle("Cerró", isOn: Binding(
-                get: { line.wentOut },
-                set: { isOn in
-                    // At most one Participant goes out in a Hand (SPEC §4.3).
-                    if isOn {
-                        for index in draft.hand.lines.indices { draft.hand.lines[index].wentOut = false }
-                    }
-                    draft.hand.lines[participant].wentOut = isOn
-                }
-            ))
-            .frame(minHeight: 44)
-            Toggle("Tomó el muerto", isOn: binding(\.tookMuerto))
-                .frame(minHeight: 44)
-        }
-        .listRowBackground(BurakoWorld.surface)
-    }
-
-    private var resultSection: some View {
-        let result = draft.hand.result(for: participant, variant)
-        let total = baseScores[participant] + result
-        return Section {
-            HStack {
-                Text("Esta mano")
-                Spacer()
-                TileNumber(value: result, height: 30, signed: true)
-            }
-            .frame(minHeight: 44)
-            HStack {
-                Text("Total")
-                Spacer()
-                TileNumber(value: total, height: 30)
-            }
-            .frame(minHeight: 44)
-        }
-        .listRowBackground(BurakoWorld.surface)
-    }
-
     private var confirmButton: some View {
         Button(action: save) {
             Text(mode == .new ? "Anotar mano \(handIndex + 1)" : "Guardar mano \(handIndex + 1)")
@@ -390,10 +374,10 @@ struct BurakoCalculatorView: View {
 
     // MARK: - Actions
 
-    private func binding<Value>(_ keyPath: WritableKeyPath<Burako.Line, Value>) -> Binding<Value> {
+    private func binding<Value>(_ index: Int, _ keyPath: WritableKeyPath<Burako.Line, Value>) -> Binding<Value> {
         Binding(
-            get: { draft.hand.lines[participant][keyPath: keyPath] },
-            set: { draft.hand.lines[participant][keyPath: keyPath] = $0 }
+            get: { draft.hand.lines[index][keyPath: keyPath] },
+            set: { draft.hand.lines[index][keyPath: keyPath] = $0 }
         )
     }
 

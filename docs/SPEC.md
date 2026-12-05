@@ -273,7 +273,7 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
 - **Generala:** tapping a cell opens a native sheet with the category's possible values, the served option (if it applies) and "Tachar" (Scratch). An already scored cell opens the same sheet, to change the value, Scratch it or clear it.
 - **Burako:**
   - The screen shows the race toward the Target score: one rack per Participant with the total in tiles and "faltan N" (N to go), and below the Hands played as chips.
-  - The main button "Anotar mano N" (Score hand N) opens the calculator, with a segmented control per Participant.
+  - The main button "Anotar mano N" (Score hand N) opens the calculator: one scrollable form with a section per Participant, and a keyboard "Siguiente" button that walks the number fields.
   - Tapping a Hand's chip opens it in the calculator to correct it.
 - **Screen on** while the Match is open in the foreground.
 
