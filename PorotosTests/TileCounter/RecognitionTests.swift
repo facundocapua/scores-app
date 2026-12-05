@@ -12,27 +12,47 @@ struct RecognitionTests {
         return scene
     }
 
-    @Test func segmentsASingleTile() {
-        let image = SyntheticRenderer.render(scene([SyntheticTile(value: .number(8), colorIndex: 0, underlined: false)]))
-        let segmentation = TileSegmenter.segment(image)
-        #expect(segmentation.regions.count == 1)
+    @Test func findsTheCircleOfASingleTile() throws {
+        let image = SyntheticRenderer.render(scene([SyntheticTile(value: .number(8), colorIndex: 0)]))
+        let buffer = try #require(PixelBuffer(image, longSide: 800))
+        #expect(CircleDetector.detect(buffer).count == 1)
     }
 
-    @Test func splitsAMeldOfTouchingTiles() {
-        let tiles = (3...7).map { SyntheticTile(value: .number($0), colorIndex: $0 % 4, underlined: true) }
+    @Test func findsOneCirclePerTileOfAMeld() throws {
+        let tiles = (3...7).map { SyntheticTile(value: .number($0), colorIndex: $0 % 4) }
         let image = SyntheticRenderer.render(scene(tiles))
-        #expect(TileSegmenter.segment(image).regions.count == 5)
+        let buffer = try #require(PixelBuffer(image, longSide: 800))
+        #expect(CircleDetector.detect(buffer).count == 5)
+    }
+
+    @Test func aDigitBowlIsNotACircle() throws {
+        // Numbers with closed loops (6, 8, 9) must not look like the embossed ring.
+        let tiles = [6, 8, 9].map { SyntheticTile(value: .number($0), colorIndex: 2) }
+        let image = SyntheticRenderer.render(scene(tiles))
+        let buffer = try #require(PixelBuffer(image, longSide: 800))
+        #expect(CircleDetector.detect(buffer).count == 3)
     }
 
     @Test func readsANumber() {
-        let image = SyntheticRenderer.render(scene([SyntheticTile(value: .number(12), colorIndex: 1, underlined: false)]))
+        let image = SyntheticRenderer.render(scene([SyntheticTile(value: .number(12), colorIndex: 1)]))
         let outcome = TileRecognizer.recognize(image)
         #expect(outcome.tiles.first?.state == .value(.number(12)))
     }
 
-    @Test func aTileWithoutNumberIsAJoker() {
-        let image = SyntheticRenderer.render(scene([SyntheticTile(value: .joker, colorIndex: 0, underlined: false)]))
-        #expect(TileRecognizer.recognize(image).tiles.first?.state == .value(.joker))
+    @Test func aTileWithAFaceAndNoNumberIsAJoker() {
+        let image = SyntheticRenderer.render(scene([SyntheticTile(value: .joker, colorIndex: 0)]))
+        let outcome = TileRecognizer.recognize(image)
+        #expect(outcome.tiles.first?.state == .value(.joker), "\(outcome.raw)")
+    }
+
+    @Test func theCircleTellsASixFromANineInAnyRotation() {
+        for rotation in [0.0, .pi / 2, .pi, -.pi / 2, 0.5, 2.6] {
+            for number in [6, 9] {
+                let image = SyntheticRenderer.render(scene([SyntheticTile(value: .number(number), colorIndex: 2)], rotation: rotation))
+                let state = TileRecognizer.recognize(image).tiles.first?.state
+                #expect(state == .value(.number(number)), "\(number) turned \(rotation)")
+            }
+        }
     }
 
     @Test func digitsParsing() {
@@ -52,7 +72,7 @@ struct RecognitionTests {
             (SyntheticScenes.Kind.inHand, "tiles in hand"),
             (.melds, "melds"),
             (.mixed, "mixed"),
-            (.noUnderline, "6/9 without underline"),
+            (.sixNines, "6s and 9s, turned every way"),
         ] {
             var score = Score()
             for seed in 1...6 {

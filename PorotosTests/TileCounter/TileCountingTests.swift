@@ -144,33 +144,3 @@ struct TileTallyTests {
         #expect(TileTally().total == 0)
     }
 }
-
-struct UnderlineDetectorTests {
-    /// A 12 x 20 mask with a "glyph" block and an optional bar.
-    private func mask(glyph: ClosedRange<Int>, bar: ClosedRange<Int>?) -> InkMask {
-        var pixels = [Bool](repeating: false, count: 12 * 20)
-        for y in glyph { for x in 3...8 { pixels[y * 12 + x] = true } }
-        if let bar { for y in bar { for x in 3...8 { pixels[y * 12 + x] = true } } }
-        return InkMask(width: 12, height: 20, pixels: pixels)
-    }
-
-    @Test func barUnderTheGlyph() {
-        #expect(UnderlineDetector.detect(mask(glyph: 2...13, bar: 16...17)) == .below)
-    }
-
-    @Test func barOverTheGlyph() {
-        #expect(UnderlineDetector.detect(mask(glyph: 6...17, bar: 2...3)) == .above)
-    }
-
-    @Test func noBar() {
-        #expect(UnderlineDetector.detect(mask(glyph: 4...15, bar: nil)) == .none)
-    }
-
-    @Test func aBarTouchingTheGlyphIsNotAnUnderline() {
-        #expect(UnderlineDetector.detect(mask(glyph: 2...13, bar: 14...15)) == .none)
-    }
-
-    @Test func emptyMask() {
-        #expect(UnderlineDetector.detect(InkMask(width: 4, height: 4, pixels: [Bool](repeating: false, count: 16))) == .none)
-    }
-}

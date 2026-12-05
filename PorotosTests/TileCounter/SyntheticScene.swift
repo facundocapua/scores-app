@@ -4,9 +4,10 @@ import UIKit
 @testable import Porotos
 
 /// Synthetic photographs of Burako tiles, to exercise the recognition without real tiles. They
-/// are NOT real photos: flat ivory tiles with Alfa Slab One numbers over a plain table, plus
-/// noise, blur and dimming. Accuracy measured on them says little about real tiles under real
-/// light (see ADR 0003, the decision gate).
+/// are NOT real photos: flat ivory tiles with the number on one half and the embossed circle on
+/// the other (as the real ones), over a plain table, plus noise, blur and dimming. Accuracy
+/// measured on them says little about real tiles under real light: the real photos in
+/// `RealPhotoTests` are the honest measure (ADR 0003, the decision gate).
 struct SplitMix64: RandomNumberGenerator {
     var state: UInt64
     mutating func next() -> UInt64 {
@@ -22,8 +23,6 @@ struct SyntheticTile {
     var value: TileValue
     /// Index into the four tile colors.
     var colorIndex: Int
-    /// Print the underline of a 6 or a 9.
-    var underlined: Bool
 }
 
 /// Tiles touching in a row, or one lone tile, with a rotation of the whole row.
@@ -35,19 +34,20 @@ struct SyntheticGroup {
 }
 
 struct SyntheticScene {
-    enum Table { case felt, wood, dark }
+    enum Table { case felt, wood, dark, white }
 
     var groups: [SyntheticGroup]
     var table: Table = .felt
     /// 1 = bright, lower is dimmer.
     var brightness = 1.0
     var blur = 0.0
-    var tileHeight = 190.0
+    var tileHeight = 240.0
     var size = CGSize(width: 1200, height: 1600)
 
     var groundTruth: [(center: CGPoint, group: TileGroup, value: TileValue)] = []
 
-    var tileWidth: Double { tileHeight * 0.76 }
+    /// Real tiles are 4.8 circle radii wide and 6.8 tall.
+    var tileWidth: Double { tileHeight * 4.8 / 6.8 }
 }
 
 enum SyntheticRenderer {
@@ -89,6 +89,7 @@ enum SyntheticRenderer {
         case .felt: colors = [UIColor(red: 0.07, green: 0.23, blue: 0.25, alpha: 1).cgColor, UIColor(red: 0.05, green: 0.17, blue: 0.19, alpha: 1).cgColor]
         case .wood: colors = [UIColor(red: 0.45, green: 0.28, blue: 0.14, alpha: 1).cgColor, UIColor(red: 0.36, green: 0.21, blue: 0.1, alpha: 1).cgColor]
         case .dark: colors = [UIColor(red: 0.12, green: 0.12, blue: 0.13, alpha: 1).cgColor, UIColor(red: 0.07, green: 0.07, blue: 0.08, alpha: 1).cgColor]
+        case .white: colors = [UIColor(red: 0.86, green: 0.88, blue: 0.87, alpha: 1).cgColor, UIColor(red: 0.78, green: 0.8, blue: 0.79, alpha: 1).cgColor]
         }
         let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 1])!
         cg.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: scene.size.height), options: [])
@@ -108,38 +109,49 @@ enum SyntheticRenderer {
         cg.addPath(CGPath(roundedRect: rect.insetBy(dx: 1, dy: 1), cornerWidth: radius, cornerHeight: radius, transform: nil))
         cg.strokePath()
 
+        // The embossed circle, in the half opposite to the number: a shallow disc with a shade on
+        // the side away from the light and a highlight on the other.
+        let unit = rect.height / 6.8
+        let ring = CGRect(x: rect.midX - unit, y: rect.maxY - 1.7 * unit - unit, width: 2 * unit, height: 2 * unit)
+        cg.setFillColor(UIColor(red: 0.95, green: 0.93, blue: 0.88, alpha: 1).cgColor)
+        cg.fillEllipse(in: ring)
+        cg.setLineWidth(unit * 0.12)
+        cg.setStrokeColor(UIColor.black.withAlphaComponent(0.22).cgColor)
+        cg.addArc(center: CGPoint(x: ring.midX, y: ring.midY), radius: unit, startAngle: .pi * 0.75, endAngle: .pi * 1.75, clockwise: false)
+        cg.strokePath()
+        cg.setStrokeColor(UIColor.white.withAlphaComponent(0.8).cgColor)
+        cg.addArc(center: CGPoint(x: ring.midX, y: ring.midY), radius: unit, startAngle: -.pi * 0.25, endAngle: .pi * 0.75, clockwise: false)
+        cg.strokePath()
+
         let color = colors[tile.colorIndex % colors.count]
         switch tile.value {
         case .joker:
-            // A smiley, the way printed jokers look: a face, no number.
-            let face = CGRect(x: rect.midX - rect.width * 0.28, y: rect.midY - rect.width * 0.28, width: rect.width * 0.56, height: rect.width * 0.56)
-            cg.setStrokeColor(color.cgColor)
-            cg.setLineWidth(rect.height * 0.025)
+            // A face drawn in a ring, the way printed jokers look: no number.
+            let faceRadius = unit * 1.62
+            let face = CGRect(x: rect.midX - faceRadius, y: rect.maxY - 1.7 * unit - 3.25 * unit - faceRadius, width: 2 * faceRadius, height: 2 * faceRadius)
+            cg.setStrokeColor(UIColor.black.cgColor)
+            cg.setLineWidth(unit * 0.12)
             cg.strokeEllipse(in: face)
-            cg.setFillColor(color.cgColor)
-            let eye = rect.width * 0.06
+            cg.setFillColor(UIColor.black.cgColor)
+            let eye = unit * 0.2
             cg.fillEllipse(in: CGRect(x: face.midX - face.width * 0.2 - eye / 2, y: face.midY - face.height * 0.12, width: eye, height: eye))
             cg.fillEllipse(in: CGRect(x: face.midX + face.width * 0.2 - eye / 2, y: face.midY - face.height * 0.12, width: eye, height: eye))
+            cg.setLineWidth(unit * 0.08)
             cg.addArc(center: CGPoint(x: face.midX, y: face.midY + face.height * 0.02), radius: face.width * 0.28, startAngle: 0.35, endAngle: .pi - 0.35, clockwise: false)
             cg.strokePath()
         case .number(let number):
-            let font = UIFont(name: "AlfaSlabOne-Regular", size: rect.height * 0.62) ?? .boldSystemFont(ofSize: rect.height * 0.62)
+            // Printed numbers are a plain, medium-weight sans, as on the real tiles.
+            let font = UIFont.systemFont(ofSize: unit * 4.0, weight: .semibold)
             let text = NSAttributedString(string: String(number), attributes: [.font: font, .foregroundColor: color])
             let size = text.size()
             // Tiles with two digits get squeezed a bit so they fit, as the printed ones do.
-            let scale = min(1, rect.width * 0.82 / size.width)
+            let scale = min(1, rect.width * 0.78 / size.width)
             cg.saveGState()
-            cg.translateBy(x: rect.midX, y: rect.midY - rect.height * 0.04)
+            cg.translateBy(x: rect.midX, y: rect.maxY - 1.7 * unit - 3 * unit)
             cg.scaleBy(x: scale, y: 1)
             UIGraphicsPushContext(cg)
             text.draw(at: CGPoint(x: -size.width / 2, y: -size.height / 2))
             UIGraphicsPopContext()
-            if tile.underlined, number == 6 || number == 9 {
-                let ink = font.capHeight
-                let bar = CGRect(x: -size.width * 0.4, y: ink / 2 + rect.height * 0.07, width: size.width * 0.8, height: rect.height * 0.035)
-                cg.setFillColor(color.cgColor)
-                cg.fill(bar)
-            }
             cg.restoreGState()
         }
     }
@@ -186,17 +198,19 @@ enum SyntheticScenes {
         func chance(_ p: Double) -> Bool { Double.random(in: 0..<1, using: &rng) < p }
 
         var scene = SyntheticScene(groups: [])
-        scene.table = [.felt, .felt, .wood, .dark].randomElement(using: &rng)!
-        scene.tileHeight = Double.random(in: 150...210, using: &rng)
+        scene.table = [.felt, .wood, .dark, .white, .white].randomElement(using: &rng)!
+        scene.tileHeight = Double.random(in: 210...270, using: &rng)
         if chance(0.35) { scene.brightness = Double.random(in: 0.5...0.75, using: &rng) }
         if chance(0.3) { scene.blur = Double.random(in: 0.8...1.8, using: &rng) }
 
         func randomTile() -> SyntheticTile {
-            let value: TileValue = chance(0.07) ? .joker : .number(Int.random(in: 1...13, using: &rng))
-            return SyntheticTile(
-                value: value, colorIndex: Int.random(in: 0..<4, using: &rng),
-                underlined: !chance(kind == .noUnderline ? 1.1 : 0.15)
-            )
+            let value: TileValue
+            if kind == .sixNines {
+                value = .number(chance(0.5) ? 6 : 9)
+            } else {
+                value = chance(0.07) ? .joker : .number(Int.random(in: 1...13, using: &rng))
+            }
+            return SyntheticTile(value: value, colorIndex: Int.random(in: 0..<4, using: &rng))
         }
 
         var placed: [(CGPoint, Double)] = []
@@ -216,13 +230,14 @@ enum SyntheticScenes {
 
         let (singles, melds): (Int, Int)
         switch kind {
-        case .inHand: (singles, melds) = (Int.random(in: 5...12, using: &rng), 0)
+        case .inHand: (singles, melds) = (Int.random(in: 4...9, using: &rng), 0)
+        case .sixNines: (singles, melds) = (Int.random(in: 4...8, using: &rng), 0)
         case .melds: (singles, melds) = (0, Int.random(in: 2...4, using: &rng))
-        case .mixed, .noUnderline: (singles, melds) = (Int.random(in: 2...5, using: &rng), Int.random(in: 1...2, using: &rng))
+        case .mixed: (singles, melds) = (Int.random(in: 2...4, using: &rng), Int.random(in: 1...2, using: &rng))
         }
         let rotations: [Double] = [0, 0, .pi, .pi / 2, -.pi / 2]
         for _ in 0..<melds {
-            let length = Int.random(in: 3...6, using: &rng)
+            let length = Int.random(in: 3...5, using: &rng)
             let tiles = (0..<length).map { _ in randomTile() }
             let radius = Double(length) * scene.tileWidth / 2 + scene.tileHeight * 0.2
             let rotation = rotations.randomElement(using: &rng)! + Double.random(in: -0.12...0.12, using: &rng)
@@ -249,5 +264,6 @@ enum SyntheticScenes {
         return scene
     }
 
-    enum Kind { case inHand, melds, mixed, noUnderline }
+    /// `sixNines`: only 6s and 9s, turned every way, because the circle is what tells them apart.
+    enum Kind { case inHand, melds, mixed, sixNines }
 }
