@@ -94,7 +94,7 @@ struct TrucoMatchView: View {
                 .padding(.top, 14)
                 .padding(.bottom, 8)
                 .confirmationDialog("Terminar partida", isPresented: $endingOptions, titleVisibility: .visible) {
-                    Button("Terminar con este resultado") { try? match.endEarly() }
+                    Button("Terminar con este resultado") { match.attempt { try match.endEarly() } }
                     Button("Descartar partida", role: .destructive) { confirmingDiscard = true }
                 }
                 .confirmationDialog("¿Descartar la partida?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
@@ -241,13 +241,13 @@ struct TrucoMatchView: View {
         guard !isFinished else { return }
         let allowed = points > 0 ? Truco.canAdd(to: score, variant: variant) : Truco.canSubtract(from: score)
         guard allowed else { return }
-        try? match.modify(Truco.self) { $0.add(.init(team: team, points: points)) }
+        match.attempt { try match.modify(Truco.self) { $0.add(.init(team: team, points: points)) } }
         pointTick += 1
     }
 
     private func undo() {
         guard match.canUndo(Truco.self) else { return }
-        try? match.undo(Truco.self)
+        match.attempt { try match.undo(Truco.self) }
         undoTick += 1
     }
 }

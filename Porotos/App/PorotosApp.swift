@@ -3,13 +3,7 @@ import SwiftUI
 
 @main
 struct PorotosApp: App {
-    private let container: ModelContainer = {
-        do {
-            return try Store.container()
-        } catch {
-            fatalError("Could not open the Porotos store: \(error)")
-        }
-    }()
+    private let container = Store.openOrRecover()
 
     var body: some Scene {
         WindowGroup {

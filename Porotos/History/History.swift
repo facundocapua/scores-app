@@ -106,7 +106,7 @@ extension Match {
     /// What "Jugar de nuevo" opens (SPEC §5.5): the new Match if the Rematch can start
     /// directly, or the New Match screen with the rest loaded when someone is missing.
     func playAgain(date: Date = .now) -> MatchFlowStart? {
-        guard let rules = GameCatalog.rules(for: kind) else { return nil }
+        guard let kind, let rules = GameCatalog.rules(for: kind) else { return nil }
         if let next = try? startRematch(rules, date: date) { return .open(next) }
         return .rematchSetup(self)
     }

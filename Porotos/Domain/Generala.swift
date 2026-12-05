@@ -52,6 +52,15 @@ enum Generala: GameRules {
             self.mark = mark
             self.served = served
         }
+
+        /// `served` is read as `false` when it is missing.
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            participant = try container.decode(Int.self, forKey: .participant)
+            category = try container.decode(Category.self, forKey: .category)
+            mark = try container.decode(Mark.self, forKey: .mark)
+            served = try container.decodeIfPresent(Bool.self, forKey: .served) ?? false
+        }
     }
 
     /// A value the sheet offers for a category.

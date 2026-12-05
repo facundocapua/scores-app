@@ -400,7 +400,7 @@ struct BurakoCalculatorView: View {
     /// The draft of a new Hand is saved on every change; a blank one is not kept.
     private func saveDraft(_ draft: Burako.Draft) {
         guard mode == .new else { return }
-        try? match.saveDraft(draft.hand.isBlank ? nil : draft)
+        match.attempt { try match.saveDraft(draft.hand.isBlank ? nil : draft) }
     }
 
     private func save() {
@@ -408,10 +408,10 @@ struct BurakoCalculatorView: View {
         let hand = draft.hand
         switch mode {
         case .new:
-            try? match.modify(Burako.self) { $0.add(hand) }
-            try? match.saveDraft(Optional<Burako.Draft>.none)
+            match.attempt { try match.modify(Burako.self) { $0.add(hand) } }
+            match.attempt { try match.saveDraft(Optional<Burako.Draft>.none) }
         case .edit(let index):
-            try? match.modify(Burako.self) { $0.edit(at: index, with: hand) }
+            match.attempt { try match.modify(Burako.self) { $0.edit(at: index, with: hand) } }
         case .view:
             break
         }
@@ -421,7 +421,7 @@ struct BurakoCalculatorView: View {
 
     private func cancel() {
         if mode == .new {
-            try? match.saveDraft(Optional<Burako.Draft>.none)
+            match.attempt { try match.saveDraft(Optional<Burako.Draft>.none) }
         }
         dismiss()
     }

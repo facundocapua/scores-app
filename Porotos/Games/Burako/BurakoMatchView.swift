@@ -84,10 +84,10 @@ struct BurakoMatchView: View {
                 rollingName: nil,
                 background: BurakoWorld.ground2,
                 tint: BurakoWorld.action
-            ) { try? match.reorder(Burako.self, order: $0) }
+            ) { order in match.attempt { try match.reorder(Burako.self, order: order) } }
         }
         .confirmationDialog("Terminar partida", isPresented: $endingOptions, titleVisibility: .visible) {
-            Button("Terminar con este resultado") { try? match.endEarly() }
+            Button("Terminar con este resultado") { match.attempt { try match.endEarly() } }
             Button("Descartar partida", role: .destructive) { confirmingDiscard = true }
         }
         .confirmationDialog("¿Descartar la partida?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
@@ -220,7 +220,7 @@ struct BurakoMatchView: View {
 
     private func undo() {
         guard match.canUndo(Burako.self) else { return }
-        try? match.undo(Burako.self)
+        match.attempt { try match.undo(Burako.self) }
         undoTick += 1
     }
 }
