@@ -104,6 +104,8 @@ Details in [ADR 0001](adr/0001-entries-and-computed-scores.md).
 
   The change history is stored with the Match, so Undo works the same after reopening the app.
 
+  Every change is named in a short description ("+1 Ellos", "Full de Ana", "Mano 3", "Cambio de orden"). A toast near the bottom of the Match screen shows it with a "Deshacer" button for a few seconds, and the Undo button's accessibility label includes it (see `DESIGN.md`).
+
 ### 3.5 Remembering the last setup
 
 When creating a Match, each Game preloads the Variant and the Participants of **its last Match that still exists**, whether In progress or Finished. If a Player from that Match was deleted, their spot is left empty. The first time, each Game's standard values are used (see [§5.2](#52-new-match-screen)).

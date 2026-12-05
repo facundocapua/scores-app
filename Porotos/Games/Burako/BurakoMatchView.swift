@@ -68,6 +68,7 @@ struct BurakoMatchView: View {
         .keepsScreenOn(!isFinished)
         .sensoryFeedback(.impact(weight: .light), trigger: handTick)
         .sensoryFeedback(.warning, trigger: undoTick)
+        .undoToast(match: match, rules: Burako.self, style: UndoToastStyle(background: BurakoWorld.ground2, ink: BurakoWorld.ink, accent: BurakoWorld.action, bottomInset: 92), describe: { ChangeSummary.burako($0) }, onUndo: undo)
         .sensoryFeedback(.success, trigger: isFinished) { old, new in !old && new }
         .sheet(item: $calculator) { mode in
             BurakoCalculatorView(match: match, mode: mode, onSaved: { handTick += 1 })
@@ -201,6 +202,7 @@ struct BurakoMatchView: View {
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button("Deshacer", action: undo)
                 .disabled(!match.canUndo(Burako.self))
+                .accessibilityLabel(match.undoLabel(Burako.self) { ChangeSummary.burako($0) })
             if !isFinished {
                 Menu {
                     Button("Detalles", systemImage: "info.circle") { showingDetails = true }

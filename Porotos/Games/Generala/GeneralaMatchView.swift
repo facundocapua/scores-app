@@ -75,6 +75,7 @@ struct GeneralaMatchView: View {
         .keepsScreenOn(!isFinished)
         .sensoryFeedback(.impact(weight: .light), trigger: cellTick)
         .sensoryFeedback(.warning, trigger: undoTick)
+        .undoToast(match: match, rules: Generala.self, style: UndoToastStyle(background: GeneralaWorld.feltDark, ink: GeneralaWorld.ink, accent: GeneralaWorld.brass, bottomInset: 12), describe: { ChangeSummary.generala($0, names: names) }, onUndo: undo)
         .sensoryFeedback(.success, trigger: isFinished) { old, new in !old && new }
         .sheet(item: $editing) { cell in
             GeneralaCellSheet(match: match, cell: cell) { cellTick += 1 }
@@ -122,6 +123,7 @@ struct GeneralaMatchView: View {
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button("Deshacer", action: undo)
                 .disabled(!match.canUndo(Generala.self))
+                .accessibilityLabel(match.undoLabel(Generala.self) { ChangeSummary.generala($0, names: names) })
             if !isFinished {
                 Menu {
                     Button("Detalles", systemImage: "info.circle") { showingDetails = true }
