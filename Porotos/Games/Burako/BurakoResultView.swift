@@ -14,33 +14,36 @@ struct BurakoResultView: View {
     }
 
     var body: some View {
-        WorldResultCard(
-            entry: entry,
-            headline: headline,
-            style: ResultStyle(
-                background: AnyShapeStyle(BurakoWorld.ground),
-                ink: BurakoWorld.ink,
-                dim: BurakoWorld.dim,
-                highlight: BurakoWorld.action,
-                headlineFont: DisplayFont.alfaSlabOne.scaled(26, relativeTo: .title),
-                nameFont: DisplayFont.alfaSlabOne.scaled(18, relativeTo: .headline)
-            ),
-            score: { TileNumber(value: $0, height: 34) },
-            extra: {
-                if handCount > 0 {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Manos")
-                            .font(.footnote.weight(.semibold))
-                            .textCase(.uppercase)
-                            .tracking(1.2)
-                            .foregroundStyle(BurakoWorld.dim)
-                            .accessibilityAddTraits(.isHeader)
-                        HandChips(count: handCount) { calculator = .view($0) }
+        VStack(spacing: 8) {
+            WorldResultCard(
+                entry: entry,
+                headline: headline,
+                style: ResultStyle(
+                    background: AnyShapeStyle(BurakoWorld.ground),
+                    ink: BurakoWorld.ink,
+                    dim: BurakoWorld.dim,
+                    highlight: BurakoWorld.action,
+                    headlineFont: DisplayFont.alfaSlabOne.scaled(26, relativeTo: .title),
+                    nameFont: DisplayFont.alfaSlabOne.scaled(18, relativeTo: .headline)
+                ),
+                score: { TileNumber(value: $0, height: 34) },
+                extra: {
+                    if handCount > 0 {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Manos")
+                                .font(.footnote.weight(.semibold))
+                                .textCase(.uppercase)
+                                .tracking(1.2)
+                                .foregroundStyle(BurakoWorld.dim)
+                                .accessibilityAddTraits(.isHeader)
+                            HandChips(count: handCount) { calculator = .view($0) }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-            }
-        )
+            )
+            ShareResultButton(entry: entry)
+        }
         .sheet(item: $calculator) { mode in
             BurakoCalculatorView(match: match, mode: mode)
                 .environment(\.colorScheme, .dark)

@@ -10,22 +10,25 @@ struct TrucoResultView: View {
     }
 
     var body: some View {
-        WorldResultCard(
-            entry: entry,
-            headline: headline,
-            style: ResultStyle(
-                background: AnyShapeStyle(TrucoEndView.paper),
-                ink: TrucoWorld.ground,
-                dim: Color(hex: 0x6B5D4E),
-                highlight: TrucoWorld.head,
-                headlineFont: DisplayFont.bevan.scaled(30, relativeTo: .title),
-                nameFont: .title3
-            )
-        ) { score in
-            Text("\(score)")
-                .font(.title3.weight(.semibold))
-                .monospacedDigit()
+        VStack(spacing: 8) {
+            WorldResultCard(
+                entry: entry,
+                headline: headline,
+                style: ResultStyle(
+                    background: AnyShapeStyle(TrucoEndView.paper),
+                    ink: TrucoWorld.ground,
+                    dim: Color(hex: 0x6B5D4E),
+                    highlight: TrucoWorld.head,
+                    headlineFont: DisplayFont.bevan.scaled(30, relativeTo: .title),
+                    nameFont: .title3
+                )
+            ) { score in
+                Text("\(score)")
+                    .font(.title3.weight(.semibold))
+                    .monospacedDigit()
+            }
+            .environment(\.colorScheme, .light)
+            ShareResultButton(entry: entry)
         }
-        .environment(\.colorScheme, .light)
     }
 }

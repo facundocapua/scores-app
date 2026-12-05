@@ -14,28 +14,31 @@ struct GeneralaResultView: View {
     }
 
     var body: some View {
-        WorldResultCard(
-            entry: entry,
-            headline: headline,
-            style: ResultStyle(
-                background: AnyShapeStyle(GeneralaWorld.felt),
-                ink: GeneralaWorld.ink,
-                dim: GeneralaWorld.dim,
-                highlight: GeneralaWorld.brass,
-                headlineFont: DisplayFont.abrilFatface.scaled(30, relativeTo: .title),
-                nameFont: .title3
-            ),
-            score: { score in
-                Text("\(score)")
-                    .font(.title3.weight(.semibold))
-                    .monospacedDigit()
-            },
-            extra: {
-                Button("Ver planilla") { showingSheet = true }
-                    .frame(minHeight: 44)
-                    .tint(GeneralaWorld.brass)
-            }
-        )
+        VStack(spacing: 8) {
+            WorldResultCard(
+                entry: entry,
+                headline: headline,
+                style: ResultStyle(
+                    background: AnyShapeStyle(GeneralaWorld.felt),
+                    ink: GeneralaWorld.ink,
+                    dim: GeneralaWorld.dim,
+                    highlight: GeneralaWorld.brass,
+                    headlineFont: DisplayFont.abrilFatface.scaled(30, relativeTo: .title),
+                    nameFont: .title3
+                ),
+                score: { score in
+                    Text("\(score)")
+                        .font(.title3.weight(.semibold))
+                        .monospacedDigit()
+                },
+                extra: {
+                    Button("Ver planilla") { showingSheet = true }
+                        .frame(minHeight: 44)
+                        .tint(GeneralaWorld.brass)
+                }
+            )
+            ShareResultButton(entry: entry)
+        }
         .sheet(isPresented: $showingSheet) {
             NavigationStack {
                 ZStack {

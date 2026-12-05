@@ -297,6 +297,9 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
   - It is read-only, with the date, the duration (from the start date to the end date), the Variant, the Participants with their Players and the full result in the Game's world.
   - In a tie, shared positions show the "1.º" (1st) repeated.
   - It has **"Jugar de nuevo"** (Play again; works as a Rematch) and Delete.
+  - **"Compartir"** (Share), under the result, opens the system share sheet with a picture of the result and a plain-text message ("Truco a 30 · Ganó Nosotros 30 a 22 · 5 dic").
+    - The picture is a 4:5 card (1080 × 1350 px) in the Game's world: the Game and Variant, the date, the winner (or "Empate"), the final scores (up to 6 Participants, with positions if there are more than two), "Terminada antes" if it applies, and a small "Porotos" mark.
+    - It is drawn on the device and handed to the share sheet: nothing is sent by the app and nothing is saved to Photos.
 - **Empty:** "Todavía no terminaron ninguna partida" (No match has been finished yet), with the button "Empezar una" (Start one).
 
 ### 5.6 Players
