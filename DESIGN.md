@@ -74,6 +74,13 @@ Decided in [Accessibility and use at the table](https://github.com/facundocapua/
 - **Haptics:** a light tap for each point or cell scored, a success one on finishing and a warning one on undoing. They respect the system setting, with no switch of their own.
 - **Reduce Motion:** animations (the matchstick, the tiles, the end inversion) become short fades.
 
+## Share card (result)
+
+- **Format:** 4:5, 360 × 450 pt rendered at 3x (1080 × 1350 px), so it reads well in WhatsApp. It is an image: fixed sizes, no Dynamic Type, and it ignores the system color scheme.
+- **World:** the same ground and colors as the Game's result in History (Truco paper with bean-red highlight and Bevan; Generala felt with brass and Abril Fatface; Burako petrol table with yellow, Alfa Slab One and scores in tiles).
+- **Layout:** Game and Variant (uppercase) with the date on top, the headline, up to 6 rows (position if more than two Participants, name, score; Team members under the name with up to 3 Participants) and the "Porotos" mark in Shrikhand at the bottom.
+- **Button:** "Compartir" under the result card, a native `ShareLink` with the brand tint.
+
 ## Player roster (New Match)
 
 - **Chips:** capsule, at least 44 pt high, with a round avatar (the Player's initial in white over a color derived from the name, from a fixed palette of brand bean and world colors; all pass 4.5:1) and the name. A seated chip gets the brand tint, a 2 pt brand border and a badge with the Turn number (a check in Teams), so the state never relies on color alone.
