@@ -47,6 +47,11 @@ struct MatchFlowView: View {
     }
 
     var body: some View {
+        content.tracksLiveActivity(of: playingMatch)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch stage {
         case .newMatch(.truco):
             TrucoNewMatchView(
@@ -118,6 +123,11 @@ struct MatchFlowView: View {
             // Every Game is registered, so this is unreachable.
             Color.clear.onAppear(perform: onClose)
         }
+    }
+
+    /// The Match on screen, for its Live Activity.
+    private var playingMatch: Match? {
+        if case .playing(let match) = stage { match } else { nil }
     }
 
     private func rematch<R: GameRules>(_ match: Match, _ rules: R.Type) {

@@ -14,6 +14,7 @@ struct PorotosApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .task { await LiveActivityCoordinator.shared.endStale() }
         }
         .modelContainer(container)
     }
