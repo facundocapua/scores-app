@@ -109,8 +109,16 @@ schemes:
       targets:
         Porotos: all
         PorotosTests: [test]
-        PorotosUITests: [test]
     test:
       targets:
         - PorotosTests
+  # UI tests run locally only: `xcodebuild test -scheme PorotosUITests ...`. Drags are timing
+  # sensitive and failed on the slow CI simulator, so the CI scheme (Porotos) skips them.
+  PorotosUITests:
+    build:
+      targets:
+        Porotos: all
+        PorotosUITests: [test]
+    test:
+      targets:
         - PorotosUITests

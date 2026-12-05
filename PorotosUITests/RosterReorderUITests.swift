@@ -54,7 +54,7 @@ final class RosterReorderUITests: XCTestCase {
     }
 
     /// In Pairs, the "Pasar a ..." menu of a seat moves it to the other pair (as the accessibility action does).
-    func testContextMenuMovesAPlayerToTheOtherPair() throws {
+    func testPairMenuMovesAPlayerToTheOtherPair() throws {
         let app = launch(screen: "new-burako")
         XCTAssertTrue(app.navigationBars["Burako"].waitForExistence(timeout: 10))
         let nico = app.descendants(matching: .any)["Nico, Pareja 1"]
