@@ -33,6 +33,15 @@ struct TileCameraView: View {
                     .padding(.vertical, 8)
                     .accessibilityAddTraits(.updatesFrequently)
             }
+            if let failureMessage {
+                Text(failureMessage)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(BurakoWorld.ink)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
             Spacer(minLength: 0)
             bottomBar
         }
@@ -72,6 +81,16 @@ struct TileCameraView: View {
                 .font(.subheadline)
                 .foregroundStyle(BurakoWorld.dim)
                 .accessibilityLabel(camera.liveFrames.count == 1 ? "1 ficha a la vista" : "\(camera.liveFrames.count) fichas a la vista")
+            if model.isTestMode {
+                Button(action: savePhotoOnly) {
+                    Label(savedMessage ?? "Solo guardar foto", systemImage: "camera.badge.ellipsis")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .disabled(model.isAnalyzing || camera.failed || capturing)
+                .accessibilityHint("Modo prueba: guarda la foto sin contar")
+            }
             Button(action: count) {
                 Group {
                     if model.isAnalyzing {
@@ -96,13 +115,39 @@ struct TileCameraView: View {
     }
 
     @State private var capturing = false
+    @State private var savedMessage: String?
+    @State private var failureMessage: String?
+
+    private func showFailure() {
+        var text = "No se pudo tomar la foto. Probá de nuevo."
+        if model.isTestMode, let reason = camera.lastFailure { text += " (\(reason))" }
+        failureMessage = text
+        Task {
+            try? await Task.sleep(for: .seconds(4))
+            failureMessage = nil
+        }
+    }
+
+    private func savePhotoOnly() {
+        guard !capturing else { return }
+        capturing = true
+        Task {
+            defer { capturing = false }
+            guard let frame = await camera.freeze() else { showFailure(); return }
+            if let total = await model.savePhotoOnly(frame) {
+                savedMessage = "Foto guardada · \(total) en total"
+                try? await Task.sleep(for: .seconds(2))
+                savedMessage = nil
+            }
+        }
+    }
 
     private func count() {
         guard !capturing else { return }
         capturing = true
         Task {
             defer { capturing = false }
-            guard let frame = await camera.freeze() else { return }
+            guard let frame = await camera.freeze() else { showFailure(); return }
             await model.addShot(frame)
         }
     }

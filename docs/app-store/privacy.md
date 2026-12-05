@@ -14,7 +14,7 @@ Tracking: No. Privacy policy URL: https://porotos.facundocapua.dev/privacidad/
 | Identifiers, location, contacts, tracking | grep for CoreLocation, AdSupport, AppTrackingTransparency, Contacts | None. |
 | Storage | SwiftData store, local only (`cloudKitDatabase: .none` in `Persistence/Store.swift`). `UserDefaults` only for the test mode switch. | Stays on the device. |
 | Camera | `Games/Burako/TileCounter/Camera/CameraController.swift` reads video frames; `Vision/` (Apple Vision text recognition) and the segmenter run on device. Frames are analyzed in memory. | Not saved, not sent. |
-| Camera test mode ("Modo prueba del contador") | `TestMode/TestModeStore.swift` writes JPEG and JSON only when the owner turns the switch on (off by default), into Application Support/CounterTestMode inside the app, never the camera roll. Files leave the device only if the owner shares them by hand. | See note below. |
+| Camera test mode ("Modo prueba del contador") | `TestMode/TestModeStore.swift` writes full-resolution JPEG and JSON only when the owner turns the switch on (off by default), into Application Support/CounterTestMode inside the app, never the camera roll. Files leave the device only if the owner shares them by hand. | See note below. |
 
 ### Nothing contradicts "Data Not Collected", with one caveat
 
