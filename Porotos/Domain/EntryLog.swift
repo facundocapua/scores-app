@@ -27,6 +27,34 @@ struct EntryLog<Entry: Codable & Equatable & Sendable>: Codable, Equatable, Send
 
     var canUndo: Bool { !changes.isEmpty }
 
+    /// The number of changes Undo can revert: a change adds one and an Undo takes one away.
+    var changeCount: Int { changes.count }
+
+    /// What the last change did, so the screens can name it on the Undo affordances.
+    enum LastChange: Equatable, Sendable {
+        /// The Entry at `index` was added (it is the last one).
+        case added(Entry, index: Int)
+        case edited(from: Entry, to: Entry, index: Int)
+        case removed(Entry, index: Int)
+        case reordered
+    }
+
+    /// `nil` if there is nothing to undo.
+    var lastChange: LastChange? {
+        switch changes.last {
+        case nil:
+            return nil
+        case .added:
+            return entries.last.map { .added($0, index: entries.count - 1) }
+        case let .edited(index, previous):
+            return entries.indices.contains(index) ? .edited(from: previous, to: entries[index], index: index) : nil
+        case let .removed(index, previous):
+            return .removed(previous, index: index)
+        case .reordered:
+            return .reordered
+        }
+    }
+
     mutating func add(_ entry: Entry) {
         entries.append(entry)
         changes.append(.added)

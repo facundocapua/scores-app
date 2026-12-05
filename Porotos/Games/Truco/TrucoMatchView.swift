@@ -56,6 +56,7 @@ struct TrucoMatchView: View {
         .keepsScreenOn(!isFinished)
         .sensoryFeedback(.impact(weight: .light), trigger: pointTick)
         .sensoryFeedback(.warning, trigger: undoTick)
+        .undoToast(match: match, rules: Truco.self, style: UndoToastStyle(background: TrucoWorld.ground2, ink: TrucoWorld.ink, accent: TrucoWorld.accent, bottomInset: 70), describe: { ChangeSummary.truco($0, names: names) }, onUndo: undo)
         .sensoryFeedback(.success, trigger: isFinished) { old, new in !old && new }
         .sheet(isPresented: $showingDetails) {
             TrucoDetailsSheet(match: match)
@@ -224,6 +225,7 @@ struct TrucoMatchView: View {
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button("Deshacer", action: undo)
                 .disabled(!match.canUndo(Truco.self))
+                .accessibilityLabel(match.undoLabel(Truco.self) { ChangeSummary.truco($0, names: names) })
             if !isFinished {
                 Menu {
                     Button("Detalles", systemImage: "info.circle") { showingDetails = true }
