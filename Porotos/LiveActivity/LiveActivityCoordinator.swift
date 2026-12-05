@@ -88,8 +88,8 @@ final class LiveActivityCoordinator {
     }
 
     private func start(_ match: Match, _ state: MatchActivityState.State) {
-        guard isEnabled else { return }
-        let attributes = MatchActivityAttributes(kind: match.kind.rawValue, matchID: match.id.uuidString)
+        guard isEnabled, let kind = match.kind else { return }
+        let attributes = MatchActivityAttributes(kind: kind.rawValue, matchID: match.id.uuidString)
         activityID = (try? Activity.request(
             attributes: attributes,
             content: ActivityContent(state: state, staleDate: nil),

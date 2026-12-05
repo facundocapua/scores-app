@@ -12,13 +12,14 @@ enum MatchActivityState {
 
     /// `nil` if the Game isn't registered or the Match can't be read.
     static func make(_ match: Match) -> State? {
-        guard let rules = GameCatalog.rules(for: match.kind),
+        guard let kind = match.kind,
+              let rules = GameCatalog.rules(for: kind),
               let outcome = try? match.outcome(using: rules)
         else { return nil }
         let names = match.orderedParticipants.map(\.name)
         guard names.count == outcome.scores.count else { return nil }
         return make(
-            kind: match.kind,
+            kind: kind,
             title: title(of: match),
             names: names,
             scores: outcome.scores,
@@ -56,6 +57,8 @@ enum MatchActivityState {
 
     static func title(of match: Match) -> String {
         switch match.kind {
+        case nil:
+            return ""
         case .truco:
             guard let variant = try? match.variant(Truco.self) else { return "Truco" }
             return "Truco a \(variant.target)"

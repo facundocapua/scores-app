@@ -279,7 +279,7 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
 
 #### 5.3.1 Live Activity
 
-While a Match is In progress, its score shows on the Lock Screen and in the Dynamic Island (ADR 0004). Everything is local: no push, no network.
+While a Match is In progress, its score shows on the Lock Screen and in the Dynamic Island ([ADR 0005](adr/0005-one-live-activity-driven-by-saves.md)). Everything is local: no push, no network.
 
 - **One activity, for the Match on screen.** It starts when a Match screen appears (from "Nueva partida", "Seguir" or a Rematch). If another Match was being shown, its activity is replaced. Leaving with "Inicio" keeps it, because the Match is still In progress.
 - **Updates** after every change that is saved: points, Undo, Variant changes, Team renames and reordering.
