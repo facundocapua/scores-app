@@ -1,6 +1,7 @@
 import AVFoundation
 import ImageIO
 import Observation
+import os
 import SwiftUI
 import VideoToolbox
 
@@ -85,6 +86,9 @@ final class CameraController {
     private(set) var torchOn = false
     private(set) var hasTorch = false
     private(set) var failed = false
+    /// Why the last `freeze()` returned nil (nil when it worked).
+    private(set) var lastFailure: String?
+    private static let logger = Logger(subsystem: "app.porotos", category: "TileCamera")
 
     @ObservationIgnored nonisolated(unsafe) let session = AVCaptureSession()
     @ObservationIgnored private nonisolated(unsafe) let sink = FrameSink()
@@ -132,8 +136,21 @@ final class CameraController {
     /// Freezes the picture for "Contar": a full-resolution still, or the latest preview frame
     /// if the still fails.
     func freeze() async -> FrozenFrame? {
-        if let image = await captureStill() { return FrozenFrame(image: image) }
-        return sink.freeze()
+        if let image = await captureStill() {
+            lastFailure = nil
+            return FrozenFrame(image: image)
+        }
+        if let preview = sink.freeze() {
+            Self.logger.notice("Still capture failed; using the latest preview frame")
+            lastFailure = nil
+            return preview
+        }
+        let reason = session.isRunning
+            ? "still capture failed and there is no preview frame yet"
+            : "the camera session is not running"
+        Self.logger.error("Could not freeze a frame: \(reason)")
+        lastFailure = reason
+        return nil
     }
 
     private func captureStill() async -> CGImage? {
