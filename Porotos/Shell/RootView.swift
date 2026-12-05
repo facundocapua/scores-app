@@ -31,6 +31,7 @@ struct RootView: View {
         .onChange(of: showingSetAsideNotice) { _, showing in
             if !showing { UserDefaults.standard.removeObject(forKey: Store.setAsideNoticeKey) }
         }
+        .demoLaunchTab($selection, history: .history, players: .players)
     }
 }
 
