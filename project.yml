@@ -33,8 +33,8 @@ targets:
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         # Public contact and pages (SPEC §9).
         SUPPORT_EMAIL: me@facundocapua.dev
-        PRIVACY_URL: https://facundocapua.github.io/scores-app/privacidad/
-        SUPPORT_URL: https://facundocapua.github.io/scores-app/soporte/
+        PRIVACY_URL: https://porotos.facundocapua.dev/privacidad/
+        SUPPORT_URL: https://porotos.facundocapua.dev/soporte/
     dependencies:
       - target: PorotosLiveActivity
     info:

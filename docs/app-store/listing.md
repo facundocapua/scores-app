@@ -65,9 +65,9 @@ Claims checked against the app: free, no ads, offline, 2-6 Generala players, Tur
 
 ## Other fields
 
-- Support URL: https://facundocapua.github.io/scores-app/soporte/
-- Privacy policy URL: https://facundocapua.github.io/scores-app/privacidad/
-- Marketing URL (optional): https://facundocapua.github.io/scores-app/
+- Support URL: https://porotos.facundocapua.dev/soporte/
+- Privacy policy URL: https://porotos.facundocapua.dev/privacidad/
+- Marketing URL (optional): https://porotos.facundocapua.dev/
 - The pages live in `site/` and are deployed by `.github/workflows/pages.yml` on push to main (the URLs are also in `project.yml`). Check that they load before submitting.
 - Copyright: `2026 Facundo Capua`
 - Price: Free. In-app purchases: none.

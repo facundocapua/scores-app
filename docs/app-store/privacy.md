@@ -3,7 +3,7 @@
 ## Result for App Store Connect
 
 **Data Not Collected.** Answer "No, we do not collect data from this app" in the App Privacy section.
-Tracking: No. Privacy policy URL: https://facundocapua.github.io/scores-app/privacidad/
+Tracking: No. Privacy policy URL: https://porotos.facundocapua.dev/privacidad/
 
 ## Verification against the code
 
