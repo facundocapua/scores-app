@@ -22,12 +22,13 @@ private struct MatchFlowCover: ViewModifier {
                     flow = nil
                 }
             )
+            .feedbackBanner()
         }
     }
 
     private func deletePendingDiscard() {
         guard let match = pendingDiscard else { return }
         pendingDiscard = nil
-        try? match.delete()
+        match.attempt { try match.delete() }
     }
 }

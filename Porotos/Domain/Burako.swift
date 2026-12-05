@@ -62,6 +62,10 @@ enum Burako: GameRules {
         /// "Tomó el muerto".
         var tookMuerto = false
 
+        enum CodingKeys: String, CodingKey {
+            case cleanCanastas, dirtyCanastas, tilesMelded, tilesInHand, wentOut, tookMuerto
+        }
+
         static let cleanCanastaValue = 200
         static let dirtyCanastaValue = 100
         static let wentOutValue = 100
@@ -250,5 +254,44 @@ extension Burako: ReorderableGame {
         guard hand.lines.count == order.count else { return hand }
         hand.lines = order.map { hand.lines[$0] }
         return hand
+    }
+}
+
+// MARK: - Tolerant decoding (ADR 0004)
+//
+// In extensions, so the memberwise initializers stay. A field added later reads with a default
+// when old data doesn't have it; unknown keys are ignored. Only the core fields are required.
+
+extension Burako.Line {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            cleanCanastas: try c.decodeIfPresent(Int.self, forKey: .cleanCanastas) ?? 0,
+            dirtyCanastas: try c.decodeIfPresent(Int.self, forKey: .dirtyCanastas) ?? 0,
+            tilesMelded: try c.decodeIfPresent(Int.self, forKey: .tilesMelded) ?? 0,
+            tilesInHand: try c.decodeIfPresent(Int.self, forKey: .tilesInHand) ?? 0,
+            wentOut: try c.decodeIfPresent(Bool.self, forKey: .wentOut) ?? false,
+            tookMuerto: try c.decodeIfPresent(Bool.self, forKey: .tookMuerto) ?? false
+        )
+    }
+}
+
+extension Burako.Variant {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            target: try c.decode(Int.self, forKey: .target),
+            muerto: try c.decodeIfPresent(Burako.Muerto.self, forKey: .muerto) ?? .addsAndSubtracts
+        )
+    }
+}
+
+extension Burako.Draft {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            hand: try c.decode(Burako.Hand.self, forKey: .hand),
+            participant: try c.decodeIfPresent(Int.self, forKey: .participant) ?? 0
+        )
     }
 }

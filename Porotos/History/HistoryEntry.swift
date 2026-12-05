@@ -46,15 +46,16 @@ struct HistoryEntry: Identifiable {
     /// `nil` if the Match isn't finished or can't be read.
     init?(_ match: Match) {
         guard match.status == .finished,
-              let rules = GameCatalog.rules(for: match.kind),
+              let matchKind = match.kind,
+              let rules = GameCatalog.rules(for: matchKind),
               let outcome = try? match.outcome(using: rules),
-              let detail = Self.detail(of: match)
+              let detail = Self.detail(of: match, kind: matchKind)
         else { return nil }
         let ordered = match.orderedParticipants
         guard ordered.count == outcome.scores.count else { return nil }
         let positions = outcome.finalPositions()
         id = match.id
-        kind = match.kind
+        kind = matchKind
         startedAt = match.startedAt
         finishedAt = History.endDate(match)
         endedEarly = match.endedEarly
@@ -72,8 +73,8 @@ struct HistoryEntry: Identifiable {
         }
     }
 
-    private static func detail(of match: Match) -> Detail? {
-        switch match.kind {
+    private static func detail(of match: Match, kind: GameKind) -> Detail? {
+        switch kind {
         case .truco:
             guard let variant = try? match.variant(Truco.self) else { return nil }
             return .truco(variant)

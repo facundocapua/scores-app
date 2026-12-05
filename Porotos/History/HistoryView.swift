@@ -31,7 +31,7 @@ struct HistoryView: View {
                             onPlayAgain: { flow = match.playAgain() },
                             onDelete: {
                                 path.removeAll()
-                                try? match.delete()
+                                match.attempt { try match.delete() }
                             }
                         )
                     }
@@ -79,7 +79,7 @@ struct HistoryView: View {
                 titleVisibility: .visible,
                 presenting: pendingDelete
             ) { match in
-                Button("Eliminar partida", role: .destructive) { try? match.delete() }
+                Button("Eliminar partida", role: .destructive) { match.attempt { try match.delete() } }
             }
         }
     }

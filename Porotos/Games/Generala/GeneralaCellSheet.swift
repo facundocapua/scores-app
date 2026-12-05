@@ -118,9 +118,9 @@ struct GeneralaCellSheet: View {
         let unchanged = mark.map { existing == Generala.Entry(participant: cell.participant, category: cell.category, mark: $0, served: served) }
             ?? (existing == nil)
         if !unchanged {
-            try? match.modify(Generala.self) {
+            match.attempt { try match.modify(Generala.self) {
                 Generala.place(mark, served: served, in: cell.category, of: cell.participant, log: &$0)
-            }
+            } }
             onChange()
         }
         dismiss()
