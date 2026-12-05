@@ -282,9 +282,10 @@ Structure: native iOS shell with the tab bar **Jugar · Historial · Jugadores**
 
 While a Match is In progress, its score shows on the Lock Screen and in the Dynamic Island ([ADR 0005](adr/0005-one-live-activity-driven-by-saves.md)). Everything is local: no push, no network.
 
-- **One activity, for the Match on screen.** It starts when a Match screen appears (from "Nueva partida", "Seguir" or a Rematch). If another Match was being shown, its activity is replaced. Leaving with "Inicio" keeps it, because the Match is still In progress.
-- **Updates** after every change that is saved: points, Undo, Variant changes, Team renames and reordering.
-- **Ends** when the Match finishes (also "Terminar con este resultado") or is discarded. If Undo reopens the Match, the activity comes back. On launch, any activity left from a previous run is ended.
+- **Only while you are inside a Match screen.** It starts when a Match screen appears (from "Nueva partida", "Seguir" or a Rematch) and ends right away when you leave it: "Inicio", another tab, closing the cover, the New Match screen, the Match finishing ("Terminar con este resultado" included) or being discarded. On Home with no Match open there is no activity, even if Matches are In progress. If another Match is shown, its activity replaces the previous one.
+- **Locking the phone or sending the app to the background keeps it** while the Match screen was showing: glancing at the Lock Screen during a game is the point.
+- **Updates** after every change that is saved: points, Undo, Variant changes, Team renames and reordering. If Undo reopens a Match that is still on screen, the activity comes back.
+- **Never lingers:** the activity is marked stale 4 hours after its last update (in case iOS kills the app in the background), and on launch any activity left from a previous run is ended. The app always opens on Home, so none is shown at launch.
 - **Respects the system setting:** if Live Activities are off for Porotos (`areActivitiesEnabled`), nothing starts.
 - **Content:** the title ("Truco a 30", "Generala", "Burako a 3.000"), up to 6 Participants with name (cut at 12 characters with "…") and score, who leads, and in Generala "Tira Fer". With one or two Participants, two big scores; with 3 or 4, a list; with 5 or 6, the lead as in the In progress row ("Lidera Ana · 120") plus "y 5 más". VoiceOver reads every score.
 - **Worlds:** background, text, accent and display typeface of the Game (see `DESIGN.md`).

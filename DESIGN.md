@@ -50,7 +50,7 @@ Adding a new Game means defining its world with these same four elements.
 
 ## Live Activity
 
-The score of the Match in progress on the Lock Screen and in the Dynamic Island (SPEC §5.3.1). It wears the Game's world, because the Lock Screen is where the table's identity is most missed.
+The score of the Match being played on the Lock Screen and in the Dynamic Island, only while its screen is open (SPEC §5.3.1). It wears the Game's world, because the Lock Screen is where the table's identity is most missed.
 
 - **Lock Screen:** the world's background as the activity tint, the title in the world's display face (17 pt, "Truco a 30"), and on the right, in Generala, "Tira Fer" in brass. One or two Participants: two columns with the name and a big number (36 pt, 44 pt for the leader). Three or four: rows with name and number (22 pt). Five or six: the lead's headline in the display face ("Lidera Ana · 120") and "y 5 más" below, so six long names never grow the card. Names are cut at 12 characters.
 - **Leader:** accent number and bold name (Truco amber `#F2B33D`, Generala brass `#D8B45A`, Burako yellow `#F2C14E`); in lists also a star, so it never relies on color alone. The others use the world's secondary text.

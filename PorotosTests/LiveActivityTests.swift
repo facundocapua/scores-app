@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import SwiftUI
 import Testing
 @testable import Porotos
 
@@ -124,13 +125,44 @@ struct LiveActivityTests {
 
     // MARK: - Lifecycle decision
 
-    @Test func activityFollowsTheStatusOfTheMatch() {
-        typealias Coordinator = LiveActivityCoordinator
-        #expect(Coordinator.action(status: .inProgress, hasActivity: false) == .start)
-        #expect(Coordinator.action(status: .inProgress, hasActivity: true) == .update)
-        #expect(Coordinator.action(status: .finished, hasActivity: true) == .end)
-        #expect(Coordinator.action(status: nil, hasActivity: true) == .end)
-        #expect(Coordinator.action(status: .finished, hasActivity: false) == .nothing)
-        #expect(Coordinator.action(status: nil, hasActivity: false) == .nothing)
+    @Test func activityFollowsTheStatusOfTheMatchOnScreen() {
+        typealias Policy = LiveActivityPolicy
+        func action(_ status: MatchStatus?, _ hasActivity: Bool) -> Policy.Action {
+            Policy.action(screenVisible: true, phase: .active, status: status, hasActivity: hasActivity)
+        }
+        #expect(action(.inProgress, false) == .start)
+        #expect(action(.inProgress, true) == .update)
+        #expect(action(.finished, true) == .end)
+        #expect(action(nil, true) == .end)
+        #expect(action(.finished, false) == .nothing)
+        #expect(action(nil, false) == .nothing)
+    }
+
+    @Test func leavingTheMatchScreenEndsTheActivity() {
+        for status in [MatchStatus.inProgress, .finished, nil] {
+            #expect(LiveActivityPolicy.action(
+                screenVisible: false, phase: .active, status: status, hasActivity: true) == .end)
+            // On Home with Matches In progress and no activity: nothing starts.
+            #expect(LiveActivityPolicy.action(
+                screenVisible: false, phase: .active, status: status, hasActivity: false) == .nothing)
+        }
+    }
+
+    @Test func lockingOrBackgroundingWhileOnTheMatchKeepsTheActivity() {
+        for phase in [ScenePhase.inactive, .background] {
+            #expect(LiveActivityPolicy.action(
+                screenVisible: true, phase: phase, status: .inProgress, hasActivity: true) == .update)
+            // A screen that vanishes while the app is not active is not "the user left":
+            // it waits for the app to be active again.
+            #expect(LiveActivityPolicy.action(
+                screenVisible: false, phase: phase, status: .inProgress, hasActivity: true) == .nothing)
+        }
+        #expect(LiveActivityPolicy.action(
+            screenVisible: false, phase: .active, status: .inProgress, hasActivity: true) == .end)
+    }
+
+    @Test func staleDateIsAFewHours() {
+        #expect(LiveActivityPolicy.staleInterval >= 3 * 3600)
+        #expect(LiveActivityPolicy.staleInterval <= 8 * 3600)
     }
 }
